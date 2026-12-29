@@ -24,3 +24,4 @@ Newest at the bottom. Each entry says what was decided and why.
 | 29 Dec 2026 | Dropped hand placement; Scattered does the job with a stronger shuffle | Codes tried dragging and turning on his phone and preferred to shuffle until it looks right. Less to maintain |
 | 29 Dec 2026 | Photo crop uses sliders (zoom, across, up and down), not dragging | Dragging on the preview fought with scrolling on a phone |
 | 29 Dec 2026 | Fonts are bundled with the app, not loaded from the web | Same look on every device, and nothing is fetched from outside |
+| 29 Dec 2026 | Arranged layouts fall back to a plain list when the goals cannot fit cleanly | Long goals must never overlap or run off the screen |

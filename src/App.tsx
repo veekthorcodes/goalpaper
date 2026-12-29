@@ -21,7 +21,15 @@ function startTheme(): Theme {
 }
 const LAYOUTS: { id: LayoutId; name: string; hint: string }[] = [
   { id: 'list', name: 'List', hint: 'One under another' },
-  { id: 'scatter', name: 'Scattered', hint: 'Placed for you' },
+  { id: 'spread', name: 'Spaced out', hint: 'Top to bottom' },
+  { id: 'zigzag', name: 'Left and right', hint: 'Edge to edge in turn' },
+  { id: 'stairs', name: 'Stairs', hint: 'Stepping down across' },
+  { id: 'columns', name: 'Standing columns', hint: 'Each goal on its side' },
+  { id: 'border', name: 'Around the edges', hint: 'A frame of words' },
+  { id: 'ring', name: 'Circle', hint: 'Around a ring' },
+  { id: 'corners', name: 'Corners', hint: 'One in each corner' },
+  { id: 'hero', name: 'One big goal', hint: 'First goal large' },
+  { id: 'scatter', name: 'Scattered', hint: 'Shuffle until you like it' },
 ]
 const PRIVACY: { id: PrivacyId; name: string; hint: string }[] = [
   { id: 'off', name: 'Show my goals', hint: 'Written in full' },
@@ -36,7 +44,7 @@ function load(): WallpaperSpec {
     if (raw) {
       const saved = { ...START, ...(JSON.parse(raw) as WallpaperSpec) }
       // Hand placement was removed; anything saved with it becomes scattered.
-      if (saved.layout !== 'list' && saved.layout !== 'scatter') saved.layout = 'scatter'
+      if (!LAYOUTS.some((l) => l.id === saved.layout)) saved.layout = 'scatter'
       return saved
     }
   } catch {
@@ -199,7 +207,7 @@ export default function App() {
             <Slider label="Zoom" min={1} max={4} step={0.05} value={ph.zoom ?? 1} onChange={(zoom) => update({ photo: { ...ph, zoom } })} />
             <Slider label="Left to right" min={0} max={1} step={0.01} value={ph.x ?? 0.5} onChange={(x) => update({ photo: { ...ph, x } })} />
             <Slider label="Top to bottom" min={0} max={1} step={0.01} value={ph.y ?? 0.5} onChange={(y) => update({ photo: { ...ph, y } })} />
-            <Slider label="Colour shade over the photo" min={0} max={0.85} step={0.05} value={ph.dim} onChange={(dim) => update({ photo: { ...ph, dim } })} />
+            <Slider label="How visible the photo is (the rest is your background colour)" min={0} max={1} step={0.05} value={1 - ph.dim} onChange={(v) => update({ photo: { ...ph, dim: 1 - v } })} />
           </div>
         )}
 
