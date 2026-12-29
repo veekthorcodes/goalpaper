@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Download, ImagePlus, Moon, Plus, RotateCcw, Shuffle, Sun, X } from 'lucide-react'
+import { Check, Download, ImagePlus, Moon, Plus, RotateCcw, Shuffle, Sun, X } from 'lucide-react'
 import { DEVICES } from './engine/devices'
 import { FONTS } from './engine/fonts'
 import { send } from './feedback'
@@ -25,15 +25,15 @@ function startTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
 }
 const LAYOUTS: { id: LayoutId; name: string; hint: string }[] = [
+  { id: 'poster', name: 'Poster (fills the screen)', hint: 'Big type, edge to edge' },
+  { id: 'bottom', name: 'Big at the bottom', hint: 'Leaves the top clear' },
   { id: 'list', name: 'List', hint: 'One under another' },
-  { id: 'spread', name: 'Spaced out', hint: 'Top to bottom' },
+  { id: 'hero', name: 'One big goal', hint: 'First goal large' },
   { id: 'zigzag', name: 'Left and right', hint: 'Edge to edge in turn' },
-  { id: 'stairs', name: 'Stairs', hint: 'Stepping down across' },
   { id: 'columns', name: 'Standing columns', hint: 'Each goal on its side' },
   { id: 'border', name: 'Around the edges', hint: 'A frame of words' },
   { id: 'ring', name: 'Circle', hint: 'Around a ring' },
   { id: 'corners', name: 'Corners', hint: 'One in each corner' },
-  { id: 'hero', name: 'One big goal', hint: 'First goal large' },
   { id: 'scatter', name: 'Scattered', hint: 'Shuffle until you like it' },
 ]
 const PRIVACY: { id: PrivacyId; name: string; hint: string }[] = [
@@ -41,7 +41,7 @@ const PRIVACY: { id: PrivacyId; name: string; hint: string }[] = [
   { id: 'initials', name: 'Initials only', hint: '"Move to Germany" becomes MTG' },
   { id: 'code', name: 'My code words', hint: 'A secret word per goal' },
 ]
-const START: WallpaperSpec = { styleId: 'neon', layout: 'scatter', privacy: 'off', goals: [{ text: '' }], accent: '#ffc454', seed: 7 }
+const START: WallpaperSpec = { styleId: 'block', layout: 'poster', privacy: 'off', goals: [{ text: '' }], accent: '#ffc454', seed: 7 }
 
 function load(): WallpaperSpec {
   try {
@@ -49,7 +49,7 @@ function load(): WallpaperSpec {
     if (raw) {
       const saved = { ...START, ...(JSON.parse(raw) as WallpaperSpec) }
       // Hand placement was removed; anything saved with it becomes scattered.
-      if (!LAYOUTS.some((l) => l.id === saved.layout)) saved.layout = 'scatter'
+      if (!LAYOUTS.some((l) => l.id === saved.layout)) saved.layout = 'poster'
       return saved
     }
   } catch {
@@ -103,6 +103,7 @@ export default function App() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [theme, setTheme] = useState<Theme>(startTheme)
   const [saved, setSaved] = useState<{ first: boolean } | null>(null)
+  const [toast, setToast] = useState(false)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -150,13 +151,18 @@ export default function App() {
   const download = () => {
     canvas.current?.toBlob((blob) => {
       if (!blob) return
-      const name = `goalpaper-${device}.png`
-      const file = new File([blob], name, { type: 'image/png' })
+      const name = `goalpaper-${device}.jpg`
+      const file = new File([blob], name, { type: 'image/jpeg' })
       // Remember that a wallpaper was made (on this device only) and count the choices, never the goals.
       let before = 0
       try { before = Number(localStorage.getItem(SAVES_KEY) ?? 0); localStorage.setItem(SAVES_KEY, String(before + 1)) } catch { /* ignore */ }
       send({ ...choices, kind: 'saved' })
-      const done = () => setSaved({ first: before === 0 })
+      // The celebration and the feedback form are for the first wallpaper only. After that, a short note.
+      const done = () => {
+        if (before === 0) return setSaved({ first: true })
+        setToast(true)
+        window.setTimeout(() => setToast(false), 3500)
+      }
       if (canShare && navigator.canShare?.({ files: [file] })) {
         navigator.share({ files: [file] }).then(done).catch(() => { /* closed without saving */ })
         return
@@ -167,7 +173,7 @@ export default function App() {
       a.click()
       URL.revokeObjectURL(a.href)
       done()
-    }, 'image/png')
+    }, 'image/jpeg', 0.94) // JPEG: grain and photos make PNG files several times larger and slow to save
   }
 
   const ph = spec.photo ?? { dim: 0.45 }
@@ -202,6 +208,11 @@ export default function App() {
           {spec.privacy === 'code' && <p className="mt-2 text-sm text-[var(--muted)]">Type a code word under each goal. The wallpaper shows the code word, and only you know what it stands for.</p>}
           {spec.goals.length < MAX_GOALS && <button type="button" onClick={addGoal} className="mt-2 flex items-center gap-1 text-sm text-[var(--muted)] hover:text-[var(--fg)]"><Plus size={16} />Add a goal</button>}
         </div>
+
+        <label className="block">
+          <span className={label}>Small heading (optional)</span>
+          <input value={spec.title ?? ''} onChange={(e) => update({ title: e.target.value })} maxLength={24} placeholder="For example: 2027" className={FIELD} />
+        </label>
 
         <div className="grid grid-cols-2 gap-4">
           <Select label="Style" value={spec.styleId} options={STYLES.map((x) => ({ id: x.id, name: x.name }))} onChange={(styleId) => update({ styleId })} />
@@ -245,6 +256,7 @@ export default function App() {
         {canShare && <p className="text-center text-sm text-[var(--muted)]">Then tap "Save Image" to put it in your Photos.</p>}
         <p className="text-center text-xs text-[var(--muted)]">{d.width} × {d.height} pixels</p>
       </aside>
+      {toast && <div role="status" className="fixed inset-x-3 top-3 z-50 mx-auto flex max-w-md items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--bg)] px-4 py-3 text-sm font-semibold shadow-lg"><Check size={18} className="text-[#39c46a]" />Nice one. Your wallpaper is ready.</div>}
       {saved && <Saved first={saved.first} phone={canShare} choices={choices} onClose={() => setSaved(null)} />}
     </main>
   )

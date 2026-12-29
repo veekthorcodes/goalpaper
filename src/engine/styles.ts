@@ -12,10 +12,28 @@ export interface Style {
   base: string
   /** Paints the background. `base` is the user's colour when they chose one, otherwise the style's own. */
   background: (ctx: CanvasRenderingContext2D, w: number, h: number, base: string, custom: boolean) => void
+  /**
+   * How each goal is drawn. This is what makes styles look different from each other, beyond colour and font.
+   * plain: just the words. highlight: words on a block of colour. outline: every other goal is hollow.
+   * glow: lit like a neon tube. comic: thick black edge with a drop shadow. ruled: a thin line under each goal.
+   * stacked: a solid shadow stepping away behind the words.
+   */
+  treatment?: 'plain' | 'highlight' | 'outline' | 'glow' | 'comic' | 'ruled' | 'stacked'
+  /** For highlight: block colours cycled per goal, and the colour of the words on them. */
+  highlight?: { fills: string[]; ink: string }
+  /** For stacked: the colour of the shadow. */
+  shadow?: string
+  /** Something written before each goal: 01, 02… or a prompt or an empty box. */
+  prefix?: 'number' | 'prompt' | 'box'
+  /** Colour of the prefix and of the small heading. 'accent' is the user's colour. */
+  detail?: string
+  /** Film grain over the whole wallpaper, 0 to 1. Takes the flat, computer-made look away. */
+  grain?: number
+  /** Darker corners, to pull the eye to the words. */
+  vignette?: boolean
 }
 
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
-const SERIF = "Georgia, 'Times New Roman', serif"
 const MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
 // Anton and Archivo Black ship with the app, so these two look the same on every device.
 const TALL = "Anton, Impact, 'Arial Narrow', sans-serif"
@@ -36,31 +54,101 @@ const glow = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
 export const STYLES: Style[] = [
   {
     id: 'minimal', name: 'Minimal', font: SANS, weight: 500, uppercase: false, listAlign: 'left',
-    colors: ['#f0f0f0', 'accent', '#aaaab2'], base: '#0e0e10',
+    colors: ['#f2f2f2'], base: '#0e0e10', prefix: 'number', detail: '#6f6f7a', grain: 0.05,
     background: (ctx, w, h, base) => fill(ctx, w, h, base),
   },
   {
-    id: 'gradient', name: 'Gradient', font: SANS, weight: 700, uppercase: false, listAlign: 'center',
-    colors: ['#ffffff'], base: '#ff785a',
+    id: 'block', name: 'Poster', font: HEAVY, weight: 400, uppercase: true, listAlign: 'left',
+    colors: ['accent', '#f05a3c', '#5a8cff', '#f0f0ec'], base: '#141414', detail: '#8a8a92', grain: 0.08,
+    background: (ctx, w, h, base) => fill(ctx, w, h, base),
+  },
+  {
+    id: 'highlight', name: 'Highlighter', font: 'Poppins, system-ui, sans-serif', weight: 700, uppercase: false, listAlign: 'left',
+    colors: ['#141414'], base: '#f4f1ea', treatment: 'highlight', highlight: { fills: ['#ffe14d', '#9df0c8', '#ffb3d1', '#a9d4ff'], ink: '#141414' }, detail: '#8c877b', grain: 0.07,
+    background: (ctx, w, h, base) => fill(ctx, w, h, base),
+  },
+  {
+    id: 'label', name: 'Label tape', font: HEAVY, weight: 400, uppercase: true, listAlign: 'left',
+    colors: ['#ffffff'], base: '#e4402f', treatment: 'highlight', highlight: { fills: ['#0d0d0d'], ink: '#ffffff' }, detail: '#3a0c07', grain: 0.08,
+    background: (ctx, w, h, base) => fill(ctx, w, h, base),
+  },
+  {
+    id: 'outline', name: 'Outline', font: TALL, weight: 400, uppercase: true, listAlign: 'left',
+    colors: ['#ffffff'], base: '#0a0a0a', treatment: 'outline', detail: '#7a7a7a', grain: 0.06,
+    background: (ctx, w, h, base) => fill(ctx, w, h, base),
+  },
+  {
+    id: 'swiss', name: 'Swiss red', font: "'Space Grotesk', system-ui, sans-serif", weight: 700, uppercase: false, listAlign: 'left',
+    colors: ['#ffffff'], base: '#e10600', prefix: 'number', detail: '#1a0000', grain: 0.05,
+    background: (ctx, w, h, base) => fill(ctx, w, h, base),
+  },
+  {
+    id: 'mono-light', name: 'Black on white', font: HEAVY, weight: 400, uppercase: true, listAlign: 'left',
+    colors: ['#0a0a0a'], base: '#ffffff', treatment: 'ruled', detail: '#9a9a9a',
+    background: (ctx, w, h, base) => fill(ctx, w, h, base),
+  },
+  {
+    id: 'brush', name: 'Brush lettering', font: "'Permanent Marker', cursive", weight: 400, uppercase: false, listAlign: 'center',
+    colors: ['#161616'], base: '#f4efe6', detail: '#c2281d', grain: 0.1,
+    background: (ctx, w, h, base) => fill(ctx, w, h, base),
+  },
+  {
+    id: 'brush-dark', name: 'Brush on black', font: "'Permanent Marker', cursive", weight: 400, uppercase: true, listAlign: 'center',
+    colors: ['#ffffff', '#ff3b30'], base: '#090909', detail: '#ff3b30', grain: 0.12, vignette: true,
+    background: (ctx, w, h, base) => fill(ctx, w, h, base),
+  },
+  {
+    id: 'paper', name: 'Editorial', font: "'Playfair Display', Georgia, serif", weight: 700, uppercase: false, listAlign: 'left',
+    colors: ['#2a2118'], base: '#f3ecde', treatment: 'ruled', prefix: 'number', detail: '#b0522d', grain: 0.09,
+    background: (ctx, w, h, base) => fill(ctx, w, h, base),
+  },
+  {
+    id: 'gold', name: 'Black and gold', font: "'Playfair Display', Georgia, serif", weight: 700, uppercase: false, listAlign: 'center',
+    colors: ['#e7c873', '#f6e7b4'], base: '#0b0b0b', treatment: 'ruled', detail: '#8f7a3e', grain: 0.06, vignette: true,
+    background: (ctx, w, h, base) => {
+      fill(ctx, w, h, base)
+      glow(ctx, w * 0.5, h * 0.5, Math.max(w, h) * 0.6, 'rgba(231,200,115,0.12)')
+    },
+  },
+  {
+    id: 'gradient', name: 'Gradient', font: 'Poppins, system-ui, sans-serif', weight: 700, uppercase: false, listAlign: 'center',
+    colors: ['#ffffff'], base: '#ff785a', detail: 'rgba(255,255,255,0.7)', grain: 0.07,
     background: (ctx, w, h, base, custom) => {
-      const g = ctx.createLinearGradient(0, 0, 0, h)
-      g.addColorStop(0, base)
+      const g = ctx.createLinearGradient(0, 0, w * 0.4, h)
       if (custom) {
-        // The user's colour fading into a deep shade of itself.
         fill(ctx, w, h, base)
         g.addColorStop(0, 'rgba(0,0,0,0)')
         g.addColorStop(1, 'rgba(0,0,0,0.65)')
       } else {
+        g.addColorStop(0, '#ff785a')
         g.addColorStop(0.5, '#9646c8')
         g.addColorStop(1, '#282878')
       }
       ctx.fillStyle = g
       ctx.fillRect(0, 0, w, h)
+      // Soft blobs of light, so it reads as a blended mesh and not a plain fade.
+      glow(ctx, w * 0.95, h * 0.2, w * 0.9, 'rgba(255,200,120,0.45)')
+      glow(ctx, w * 0.05, h * 0.75, w * 0.9, 'rgba(60,120,255,0.4)')
     },
   },
   {
-    id: 'grid', name: 'Grid', font: MONO, weight: 700, uppercase: true, listAlign: 'left',
-    colors: ['#e1f0ff', 'accent'], base: '#0c1c34',
+    id: 'neon', name: 'Neon sign', font: 'Pacifico, cursive', weight: 400, uppercase: false, listAlign: 'center',
+    colors: ['#ff4fb8', '#46e6ff', '#fff36b'], base: '#07040f', treatment: 'glow', detail: '#8a7fb0', vignette: true,
+    background: (ctx, w, h, base) => {
+      fill(ctx, w, h, base)
+      // Faint brick rows behind the sign.
+      ctx.strokeStyle = 'rgba(255,255,255,0.035)'
+      ctx.lineWidth = Math.max(1, w / 600)
+      const row = h / 46
+      for (let y = 0, r = 0; y < h; y += row, r++) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke()
+        for (let x = r % 2 ? row : 0; x < w; x += row * 2) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + row); ctx.stroke() }
+      }
+    },
+  },
+  {
+    id: 'grid', name: 'Blueprint', font: MONO, weight: 700, uppercase: true, listAlign: 'left',
+    colors: ['#e1f0ff'], base: '#0c1c34', prefix: 'box', detail: 'accent',
     background: (ctx, w, h, base) => {
       fill(ctx, w, h, base)
       ctx.strokeStyle = 'rgba(140,180,255,0.14)'
@@ -73,105 +161,18 @@ export const STYLES: Style[] = [
     },
   },
   {
-    id: 'neon', name: 'Neon', font: TALL, weight: 400, uppercase: true, listAlign: 'left',
-    colors: ['#ff46aa', '#46e6ff', '#ffffff'], base: '#0a0618',
+    id: 'terminal', name: 'Terminal', font: 'VT323, monospace', weight: 400, uppercase: false, listAlign: 'left',
+    colors: ['#3dff6e'], base: '#020a04', treatment: 'glow', prefix: 'prompt', detail: '#1f9c44',
     background: (ctx, w, h, base) => {
       fill(ctx, w, h, base)
-      glow(ctx, w * 0.1, h * 0.85, w * 0.95, 'rgba(255,40,140,0.55)')
-      glow(ctx, w * 0.95, h * 0.05, w * 0.8, 'rgba(40,220,255,0.5)')
-    },
-  },
-  {
-    id: 'paper', name: 'Paper', font: SERIF, weight: 700, uppercase: false, listAlign: 'center',
-    colors: ['#30261c', 'accent', '#6e5a46'], base: '#f3ecde',
-    background: (ctx, w, h, base) => fill(ctx, w, h, base),
-  },
-  {
-    id: 'block', name: 'Block', font: HEAVY, weight: 400, uppercase: true, listAlign: 'left',
-    colors: ['accent', '#f05a3c', '#5a8cff', '#f0f0ec'], base: '#141414',
-    background: (ctx, w, h, base) => fill(ctx, w, h, base),
-  },
-  // More looks. Each one is only data plus a small background painter.
-  {
-    id: 'mono-dark', name: 'Black and white', font: HEAVY, weight: 400, uppercase: true, listAlign: 'left',
-    colors: ['#ffffff'], base: '#000000',
-    background: (ctx, w, h, base) => fill(ctx, w, h, base),
-  },
-  {
-    id: 'mono-light', name: 'White and black', font: HEAVY, weight: 400, uppercase: true, listAlign: 'left',
-    colors: ['#0a0a0a'], base: '#ffffff',
-    background: (ctx, w, h, base) => fill(ctx, w, h, base),
-  },
-  {
-    id: 'brush', name: 'Paintbrush', font: "'Permanent Marker', cursive", weight: 400, uppercase: false, listAlign: 'center',
-    colors: ['#161616', '#c2281d', '#1d4fc2'], base: '#f4efe6',
-    background: (ctx, w, h, base) => {
-      fill(ctx, w, h, base)
-      // A few broad, dry brush strokes across the page.
-      const strokes: [number, number, number, string][] = [[0.18, -0.12, 0.09, 'rgba(224,74,58,0.30)'], [0.47, 0.1, 0.12, 'rgba(244,180,40,0.30)'], [0.8, -0.07, 0.08, 'rgba(40,110,220,0.26)']]
-      ctx.lineCap = 'round'
-      for (const [y, tilt, thick, color] of strokes) {
-        ctx.strokeStyle = color
-        for (let k = 0; k < 7; k++) {
-          ctx.lineWidth = w * thick * (0.18 + (k % 3) * 0.05)
-          const off = (k - 3) * w * thick * 0.16
-          ctx.beginPath()
-          ctx.moveTo(w * (0.06 + k * 0.012), h * y + off)
-          ctx.quadraticCurveTo(w * 0.5, h * (y + tilt) + off, w * (0.94 - (k % 4) * 0.03), h * (y + tilt * 0.4) + off)
-          ctx.stroke()
-        }
-      }
-    },
-  },
-  {
-    id: 'rock', name: 'Rock', font: "'Metal Mania', Impact, sans-serif", weight: 400, uppercase: true, listAlign: 'center',
-    colors: ['#ffffff', '#e01e2b', '#bdbdbd'], base: '#070707',
-    background: (ctx, w, h, base) => {
-      fill(ctx, w, h, base)
-      glow(ctx, w * 0.5, h * 1.02, w * 1.1, 'rgba(200,20,30,0.5)')
-      glow(ctx, w * 0.5, -h * 0.02, w * 0.7, 'rgba(255,255,255,0.10)')
-    },
-  },
-  {
-    id: 'bubblegum', name: 'Bubblegum pink', font: 'Pacifico, cursive', weight: 400, uppercase: false, listAlign: 'center',
-    colors: ['#ffffff', '#fff27a', '#ffd6ec'], base: '#ff3d9a',
-    background: (ctx, w, h, base) => {
-      fill(ctx, w, h, base)
-      glow(ctx, w * 0.9, h * 0.1, w * 0.8, 'rgba(255,255,255,0.35)')
-      glow(ctx, w * 0.05, h * 0.9, w * 0.9, 'rgba(160,30,200,0.30)')
-    },
-  },
-  {
-    id: 'pastel', name: 'Soft pastel', font: "'Dancing Script', cursive", weight: 700, uppercase: false, listAlign: 'center',
-    colors: ['#5b4a78', '#b0527e', '#3f7c85'], base: '#f3e3f5',
-    background: (ctx, w, h, base) => {
-      fill(ctx, w, h, base)
-      glow(ctx, w * 0.15, h * 0.15, w * 0.9, 'rgba(255,200,220,0.8)')
-      glow(ctx, w * 0.9, h * 0.55, w * 0.9, 'rgba(190,225,255,0.8)')
-      glow(ctx, w * 0.2, h * 0.95, w * 0.8, 'rgba(255,240,190,0.7)')
-    },
-  },
-  {
-    id: 'comic', name: 'Comic', font: 'Bangers, Impact, sans-serif', weight: 400, uppercase: true, listAlign: 'center',
-    colors: ['#111111', '#d81e2c', '#1746c9'], base: '#ffd92e',
-    background: (ctx, w, h, base) => {
-      fill(ctx, w, h, base)
-      // Halftone dots, bigger toward the bottom.
-      ctx.fillStyle = 'rgba(0,0,0,0.10)'
-      const step = w / 22
-      for (let y = 0, row = 0; y < h + step; y += step, row++) {
-        const r = (step / 2) * 0.75 * (y / h)
-        for (let x = row % 2 ? step / 2 : 0; x < w + step; x += step) {
-          ctx.beginPath()
-          ctx.arc(x, y, r, 0, Math.PI * 2)
-          ctx.fill()
-        }
-      }
+      ctx.fillStyle = 'rgba(255,255,255,0.03)'
+      const line = Math.max(2, h / 400)
+      for (let y = 0; y < h; y += line * 3) ctx.fillRect(0, y, w, line)
     },
   },
   {
     id: 'arcade', name: 'Retro arcade', font: "'Press Start 2P', monospace", weight: 400, uppercase: true, listAlign: 'left',
-    colors: ['#39ff88', '#ff4fd8', '#ffe94a', '#4fd8ff'], base: '#140a2e',
+    colors: ['#39ff88', '#ff4fd8', '#ffe94a', '#4fd8ff'], base: '#140a2e', treatment: 'stacked', shadow: '#000000', detail: '#8f7fd0',
     background: (ctx, w, h, base) => {
       fill(ctx, w, h, base)
       ctx.fillStyle = 'rgba(255,255,255,0.045)'
@@ -181,85 +182,88 @@ export const STYLES: Style[] = [
     },
   },
   {
-    id: 'terminal', name: 'Terminal', font: 'VT323, monospace', weight: 400, uppercase: false, listAlign: 'left',
-    colors: ['#3dff6e'], base: '#020a04',
+    id: 'comic', name: 'Comic', font: 'Bangers, Impact, sans-serif', weight: 400, uppercase: true, listAlign: 'center',
+    colors: ['#ffffff', '#ff4b4b', '#5ad1ff'], base: '#ffd92e', treatment: 'comic', detail: '#111111',
     background: (ctx, w, h, base) => {
       fill(ctx, w, h, base)
-      glow(ctx, w * 0.5, h * 0.5, Math.max(w, h) * 0.7, 'rgba(40,200,90,0.14)')
-    },
-  },
-  {
-    id: 'sunset', name: 'Sunset', font: 'Righteous, system-ui, sans-serif', weight: 400, uppercase: false, listAlign: 'center',
-    colors: ['#ffffff', '#ffe2a8'], base: '#ff7a3d',
-    background: (ctx, w, h, base, custom) => {
-      const g = ctx.createLinearGradient(0, 0, 0, h)
-      g.addColorStop(0, custom ? base : '#2b1055')
-      g.addColorStop(0.55, custom ? base : '#d6336c')
-      g.addColorStop(1, custom ? '#000000' : '#ff9f1c')
-      ctx.fillStyle = g
-      ctx.fillRect(0, 0, w, h)
-      glow(ctx, w * 0.5, h * 0.82, w * 0.75, 'rgba(255,230,150,0.75)')
-    },
-  },
-  {
-    id: 'ocean', name: 'Ocean', font: SANS, weight: 700, uppercase: false, listAlign: 'center',
-    colors: ['#ffffff', '#9be8ff'], base: '#06405f',
-    background: (ctx, w, h, base) => {
-      fill(ctx, w, h, base)
-      glow(ctx, w * 0.5, -h * 0.05, w * 1.2, 'rgba(80,220,255,0.45)')
-      ctx.strokeStyle = 'rgba(255,255,255,0.10)'
-      ctx.lineWidth = Math.max(2, w / 300)
-      for (let i = 0; i < 7; i++) {
-        const y = h * (0.3 + i * 0.1)
-        ctx.beginPath()
-        for (let x = 0; x <= w; x += w / 40) ctx.lineTo(x, y + Math.sin(x / (w / 12) + i) * h * 0.008)
-        ctx.stroke()
+      ctx.fillStyle = 'rgba(0,0,0,0.10)'
+      const step = w / 22
+      for (let y = 0, row = 0; y < h + step; y += step, row++) {
+        const r = (step / 2) * 0.75 * (y / h)
+        for (let x = row % 2 ? step / 2 : 0; x < w + step; x += step) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill() }
       }
     },
   },
   {
-    id: 'forest', name: 'Forest', font: SERIF, weight: 700, uppercase: false, listAlign: 'center',
-    colors: ['#f0ead2', '#a7c957'], base: '#12301f',
+    id: 'sunset', name: 'Retro sunset', font: 'Righteous, system-ui, sans-serif', weight: 400, uppercase: true, listAlign: 'center',
+    colors: ['#fff3d6'], base: '#2b1055', treatment: 'stacked', shadow: '#7a1f6b', detail: '#ffd08a', grain: 0.08,
+    background: (ctx, w, h, base, custom) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h)
+      g.addColorStop(0, custom ? base : '#2b1055')
+      g.addColorStop(0.6, custom ? base : '#d6336c')
+      g.addColorStop(1, custom ? '#000000' : '#ff9f1c')
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, w, h)
+      // A striped sun low on the screen.
+      const cx = w / 2, cy = h * 0.86, r = w * 0.34
+      ctx.save()
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip()
+      const sun = ctx.createLinearGradient(0, cy - r, 0, cy + r)
+      sun.addColorStop(0, '#ffe66d'); sun.addColorStop(1, '#ff5e7e')
+      ctx.fillStyle = sun
+      for (let i = 0, y = cy - r; y < cy + r; i++) { const band = r * (0.2 - i * 0.017); ctx.fillRect(cx - r, y, r * 2, Math.max(band, r * 0.03)); y += Math.max(band, r * 0.03) + r * 0.035 }
+      ctx.restore()
+    },
+  },
+  {
+    id: 'rock', name: 'Rock', font: "'Metal Mania', Impact, sans-serif", weight: 400, uppercase: true, listAlign: 'center',
+    colors: ['#ffffff', '#e01e2b', '#bdbdbd'], base: '#070707', treatment: 'stacked', shadow: '#5a0a10', detail: '#e01e2b', grain: 0.16, vignette: true,
     background: (ctx, w, h, base) => {
       fill(ctx, w, h, base)
-      glow(ctx, w * 0.8, h * 0.1, w, 'rgba(167,201,87,0.25)')
-      glow(ctx, w * 0.1, h * 0.95, w, 'rgba(0,0,0,0.45)')
+      glow(ctx, w * 0.5, h * 1.02, w * 1.1, 'rgba(200,20,30,0.5)')
+    },
+  },
+  {
+    id: 'bubblegum', name: 'Bubblegum pink', font: 'Pacifico, cursive', weight: 400, uppercase: false, listAlign: 'center',
+    colors: ['#ffffff', '#fff27a'], base: '#ff3d9a', treatment: 'stacked', shadow: '#c2146b', detail: '#ffd6ec',
+    background: (ctx, w, h, base) => {
+      fill(ctx, w, h, base)
+      glow(ctx, w * 0.9, h * 0.1, w * 0.8, 'rgba(255,255,255,0.35)')
+      glow(ctx, w * 0.05, h * 0.9, w * 0.9, 'rgba(160,30,200,0.30)')
+    },
+  },
+  {
+    id: 'pastel', name: 'Soft pastel', font: "'Dancing Script', cursive", weight: 700, uppercase: false, listAlign: 'center',
+    colors: ['#5b4a78', '#a8456f', '#2f6f78'], base: '#f3e3f5', detail: '#9a86b8', grain: 0.05,
+    background: (ctx, w, h, base) => {
+      fill(ctx, w, h, base)
+      glow(ctx, w * 0.15, h * 0.15, w * 0.9, 'rgba(255,200,220,0.8)')
+      glow(ctx, w * 0.9, h * 0.55, w * 0.9, 'rgba(190,225,255,0.8)')
+      glow(ctx, w * 0.2, h * 0.95, w * 0.8, 'rgba(255,240,190,0.7)')
     },
   },
   {
     id: 'chalk', name: 'Chalkboard', font: "'Fredericka the Great', Georgia, serif", weight: 400, uppercase: false, listAlign: 'center',
-    colors: ['#f5f5ef', '#ffe08a', '#ffb3c1'], base: '#243b33',
+    colors: ['#f5f5ef', '#ffe08a', '#ffb3c1'], base: '#243b33', prefix: 'box', detail: '#c9d6cf', grain: 0.14,
     background: (ctx, w, h, base) => {
       fill(ctx, w, h, base)
-      // Faint wiped-chalk smudges.
       glow(ctx, w * 0.25, h * 0.3, w * 0.7, 'rgba(255,255,255,0.07)')
       glow(ctx, w * 0.8, h * 0.7, w * 0.8, 'rgba(255,255,255,0.06)')
     },
   },
   {
-    id: 'gold', name: 'Black and gold', font: "'Playfair Display', Georgia, serif", weight: 700, uppercase: false, listAlign: 'center',
-    colors: ['#e7c873', '#f6e7b4'], base: '#0b0b0b',
-    background: (ctx, w, h, base) => {
-      fill(ctx, w, h, base)
-      glow(ctx, w * 0.5, h * 0.5, Math.max(w, h) * 0.6, 'rgba(231,200,115,0.12)')
-    },
-  },
-  {
     id: 'space', name: 'Night sky', font: "'Space Grotesk', system-ui, sans-serif", weight: 700, uppercase: false, listAlign: 'center',
-    colors: ['#ffffff', '#b9c7ff'], base: '#05060f',
+    colors: ['#ffffff', '#b9c7ff'], base: '#05060f', detail: '#7f8bd0', vignette: true,
     background: (ctx, w, h, base) => {
       fill(ctx, w, h, base)
       glow(ctx, w * 0.2, h * 0.25, w * 0.9, 'rgba(90,70,200,0.35)')
       glow(ctx, w * 0.9, h * 0.8, w * 0.8, 'rgba(30,120,200,0.25)')
-      // Stars at fixed made-up positions, so the sky is the same every time.
       ctx.fillStyle = '#ffffff'
       for (let i = 0; i < 140; i++) {
         const x = ((i * 7919) % 1000) / 1000
         const y = ((i * 6007 + 131) % 1000) / 1000
         ctx.globalAlpha = 0.3 + ((i * 37) % 70) / 100
-        ctx.beginPath()
-        ctx.arc(x * w, y * h, (w / 900) * (1 + (i % 4)), 0, Math.PI * 2)
-        ctx.fill()
+        ctx.beginPath(); ctx.arc(x * w, y * h, (w / 900) * (1 + (i % 4)), 0, Math.PI * 2); ctx.fill()
       }
       ctx.globalAlpha = 1
     },

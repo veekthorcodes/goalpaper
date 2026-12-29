@@ -26,3 +26,9 @@
 - Visit counting with Vercel Web Analytics: visits, countries and device types only. No cookies, and nothing the user types.
 - After saving: a small celebration (confetti on the first one), how to set the wallpaper, and a feedback form (rating, would you use it again, a note). The form shows once a place to send answers is set in `src/feedback.ts`.
 - Feedback and save counts now go to a Supabase table (add-only). Switched on by two environment variables.
+- Styles reworked so each one draws goals its own way: numbered, on highlighter blocks, on label tape, hollow outlines, neon glow, comic edges, stacked shadows, ruled lines. 23 styles. "Paintbrush" is now brush lettering (the font), with no painted strokes behind it.
+- Two poster layouts: one fills the screen edge to edge, one sits big at the bottom. "Spaced out" and "Stairs" removed for being too close to the others.
+- Film grain and darker corners on most styles; photos get a top and bottom shade like a film poster.
+- Optional small heading above the goals, for example "2027".
+- Wallpapers save as JPEG (smaller and quicker).
+- The celebration and feedback form show on the first wallpaper only; later saves get a short note.
