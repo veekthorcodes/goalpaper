@@ -1,5 +1,5 @@
 /** A wallpaper is plain data. Everything the engine draws comes from this one object. */
-export type LayoutId = 'list' | 'scatter'
+export type LayoutId = 'list' | 'spread' | 'zigzag' | 'stairs' | 'columns' | 'border' | 'ring' | 'corners' | 'hero' | 'scatter'
 export type PrivacyId = 'off' | 'initials' | 'code'
 export type DeviceId = 'iphone' | 'android' | 'desktop'
 

@@ -122,3 +122,138 @@ export function scatterLayout(texts: string[], area: Area, measure: Measure, see
   // Nothing fitted even when small: a tidy list is better than overlapping words.
   return listLayout(texts, area, measure, 'center')
 }
+
+/*
+ * The arranged layouts below share the same rules: every goal is centred on its x and y,
+ * stays inside the safe area, and never overlaps another goal. They take no seed, so the
+ * same goals always give the same wallpaper.
+ */
+
+const unitOf = (area: Area) => Math.min(area.width, area.height * 0.75)
+const at = (text: string, i: number, x: number, y: number, size: number, rotation = 0): Placement => ({ text, x, y, size, rotation, colorIndex: i, align: 'center' })
+/** Text sizes for a row of goals that all share one size: the largest that fits the longest goal. */
+const sharedSize = (texts: string[], size: number, maxWidth: number, measure: Measure) => Math.min(...texts.map((t) => fit(t, size, maxWidth, measure)))
+
+/** Goals spaced evenly from the top of the area to the bottom. */
+export function spreadLayout(texts: string[], area: Area, measure: Measure): Placement[] {
+  const n = texts.length
+  const step = area.height / n
+  const size = Math.min(unitOf(area) * 0.09, step * 0.5)
+  return texts.map((t, i) => at(t, i, area.x + area.width / 2, area.y + step * (i + 0.5), fit(t, size, area.width * 0.9, measure)))
+}
+
+/** Goals one under another, pushed to the left and right edges in turn. */
+export function zigzagLayout(texts: string[], area: Area, measure: Measure): Placement[] {
+  const n = texts.length
+  const step = Math.min(area.height / n, unitOf(area) * 0.22)
+  const top = area.y + (area.height - step * n) / 2
+  return texts.map((t, i) => {
+    const size = fit(t, Math.min(unitOf(area) * 0.08, step * 0.5), area.width * 0.7, measure)
+    const half = measure(t, size) / 2
+    const x = i % 2 === 0 ? area.x + area.width * 0.03 + half : area.x + area.width * 0.97 - half
+    return at(t, i, x, top + step * (i + 0.5), size)
+  })
+}
+
+/** Goals stepping down from the top left to the bottom right, like stairs. */
+export function stairsLayout(texts: string[], area: Area, measure: Measure): Placement[] {
+  const n = texts.length
+  const step = Math.min(area.height / n, unitOf(area) * 0.24)
+  const top = area.y + (area.height - step * n) / 2
+  const size = sharedSize(texts, Math.min(unitOf(area) * 0.065, step * 0.5), area.width * 0.6, measure)
+  return texts.map((t, i) => {
+    const w = measure(t, size)
+    const x = area.x + w / 2 + (area.width - w) * (n === 1 ? 0.5 : i / (n - 1))
+    return at(t, i, x, top + step * (i + 0.5), size)
+  })
+}
+
+/** Each goal standing on its side, in columns across the screen. */
+export function columnsLayout(texts: string[], area: Area, measure: Measure): Placement[] {
+  const n = texts.length
+  const col = Math.min(area.width / n, unitOf(area) * 0.3)
+  const left = area.x + (area.width - col * n) / 2
+  return texts.map((t, i) => at(t, i, left + col * (i + 0.5), area.y + area.height / 2, fit(t, Math.min(unitOf(area) * 0.09, col * 0.5), area.height * 0.9, measure), -90))
+}
+
+/** Goals running along the edges of the screen like a frame of words. A fifth goal sits in the middle. */
+export function borderLayout(texts: string[], area: Area, measure: Measure): Placement[] {
+  const size = unitOf(area) * 0.06
+  const band = size * 1.3
+  const cx = area.x + area.width / 2
+  const cy = area.y + area.height / 2
+  const wide = area.width - band * 2.4
+  const tall = area.height - band * 2.4
+  return texts.map((t, i) => {
+    if (i === 0) return at(t, i, cx, area.y + band / 2, fit(t, size, wide, measure))
+    if (i === 1) return at(t, i, area.x + area.width - band / 2, cy, fit(t, size, tall, measure), 90)
+    if (i === 2) return at(t, i, cx, area.y + area.height - band / 2, fit(t, size, wide, measure))
+    if (i === 3) return at(t, i, area.x + band / 2, cy, fit(t, size, tall, measure), -90)
+    return at(t, i, cx, cy, fit(t, unitOf(area) * 0.1, wide * 0.9, measure))
+  })
+}
+
+/** Goals around a circle, each turned to follow the curve. */
+export function ringLayout(texts: string[], area: Area, measure: Measure): Placement[] {
+  const n = texts.length
+  const cx = area.x + area.width / 2
+  const cy = area.y + area.height / 2
+  if (n === 1) return [at(texts[0]!, 0, cx, cy, fit(texts[0]!, unitOf(area) * 0.1, area.width * 0.9, measure))]
+  // Shrink the ring until every turned goal sits inside the area without touching its neighbours.
+  for (let scale = 1; scale > 0.2; scale *= 0.9) {
+    const r = Math.min(area.width, area.height) * 0.36
+    const room = n === 2 ? r * 1.6 : 2 * r * Math.sin(Math.PI / n) * 0.8
+    const placed = texts.map((t, i) => {
+      const angle = -90 + (360 * i) / n
+      let turn = angle + 90
+      if (turn > 90 && turn < 270) turn -= 180 // never upside down
+      const rad = (angle * Math.PI) / 180
+      return at(t, i, cx + r * Math.cos(rad), cy + r * Math.sin(rad), fit(t, unitOf(area) * 0.07 * scale, room * scale, measure), turn)
+    })
+    if (fits(placed, area, measure)) return placed
+  }
+  return listLayout(texts, area, measure, 'center')
+}
+
+/** Goals in the four corners. A fifth goal sits in the middle. */
+export function cornersLayout(texts: string[], area: Area, measure: Measure): Placement[] {
+  const size = unitOf(area) * 0.06
+  return texts.map((t, i) => {
+    if (i === 4) return at(t, i, area.x + area.width / 2, area.y + area.height / 2, fit(t, unitOf(area) * 0.1, area.width * 0.9, measure))
+    const s = fit(t, size, area.width * 0.46, measure)
+    const half = measure(t, s) / 2
+    const x = i % 2 === 0 ? area.x + half : area.x + area.width - half
+    const y = i < 2 ? area.y + s * 0.7 : area.y + area.height - s * 0.7
+    return at(t, i, x, y, s)
+  })
+}
+
+/** The first goal very large, the rest small underneath it. */
+export function heroLayout(texts: string[], area: Area, measure: Measure): Placement[] {
+  const unit = unitOf(area)
+  const rest = texts.length - 1
+  const big = fit(texts[0] ?? '', Math.min(unit * 0.17, area.height * 0.25), area.width * 0.94, measure)
+  const small = Math.min(unit * 0.05, (area.height * 0.4) / Math.max(1, rest) / 2)
+  const step = small * 2.1
+  const total = big * 1.5 + rest * step
+  const top = area.y + (area.height - total) / 2
+  return texts.map((t, i) =>
+    i === 0 ? at(t, i, area.x + area.width / 2, top + big * 0.6, big) : at(t, i, area.x + area.width / 2, top + big * 1.5 + step * (i - 0.5), fit(t, small, area.width * 0.9, measure)),
+  )
+}
+
+/** True when every goal is inside the area and none overlap. */
+export function fits(placed: Placement[], area: Area, measure: Measure): boolean {
+  const boxes = placed.map((p) => boxOf(p, measure))
+  const inside = boxes.every((b) => b.left >= area.x - 1 && b.right <= area.x + area.width + 1 && b.top >= area.y - 1 && b.bottom <= area.y + area.height + 1)
+  return inside && boxes.every((a, i) => boxes.every((b, j) => i >= j || !overlaps(a, b)))
+}
+
+/** Every arranged layout by id. If one cannot fit the goals cleanly, the plain list is used instead. */
+export const ARRANGED = { spread: spreadLayout, zigzag: zigzagLayout, stairs: stairsLayout, columns: columnsLayout, border: borderLayout, ring: ringLayout, corners: cornersLayout, hero: heroLayout }
+
+export function arrangedLayout(id: keyof typeof ARRANGED, texts: string[], area: Area, measure: Measure): Placement[] {
+  if (texts.length === 0) return []
+  const placed = ARRANGED[id](texts, area, measure)
+  return fits(placed, area, measure) ? placed : listLayout(texts, area, measure, 'center')
+}

@@ -1,5 +1,5 @@
 import { DEVICES } from './devices'
-import { listLayout, scatterLayout, type Area, type Measure } from './layout'
+import { ARRANGED, arrangedLayout, listLayout, scatterLayout, type Area, type Measure } from './layout'
 import { fontById } from './fonts'
 import { styleById } from './styles'
 import { displayText } from './text'
@@ -21,6 +21,7 @@ export function place(spec: WallpaperSpec, device: DeviceId, w: number, h: numbe
     .map((t) => (style.uppercase ? t.toUpperCase() : t))
   const area = safeArea(device, w, h)
   if (spec.layout === 'scatter') return scatterLayout(texts, area, measure, spec.seed)
+  if (spec.layout in ARRANGED) return arrangedLayout(spec.layout as keyof typeof ARRANGED, texts, area, measure)
   return listLayout(texts, area, measure, style.listAlign)
 }
 

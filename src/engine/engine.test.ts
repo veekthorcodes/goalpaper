@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { photoRect } from './render'
 import { STYLES } from './styles'
-import { boxOf, listLayout, overlaps, scatterLayout, type Area, type Measure } from './layout'
+import { ARRANGED, fits, boxOf, listLayout, overlaps, scatterLayout, type Area, type Measure } from './layout'
 import { displayText, initials } from './text'
 
 // A stand-in for the browser's text measuring: every character is 0.55 of the font size wide.
@@ -95,4 +95,19 @@ describe('styles', () => {
       expect(s.colors.length).toBeGreaterThan(0)
     }
   })
+})
+
+describe('arranged layouts', () => {
+  const short = ['Move to Germany', 'Speak German', 'Make music daily', 'Ship Hemlique', 'Save money']
+  for (const id of Object.keys(ARRANGED) as (keyof typeof ARRANGED)[]) {
+    it(`${id}: every goal inside the area, none overlapping, for 1 to 5 goals on phone and desktop`, () => {
+      for (const area of [phone, desktop]) {
+        for (let n = 1; n <= 5; n++) {
+          const placed = ARRANGED[id](short.slice(0, n), area, measure)
+          expect(placed).toHaveLength(n)
+          expect(fits(placed, area, measure), `${id} with ${n} goals on ${area === phone ? 'phone' : 'desktop'}`).toBe(true)
+        }
+      }
+    })
+  }
 })
