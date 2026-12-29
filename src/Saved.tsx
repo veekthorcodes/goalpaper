@@ -15,15 +15,14 @@ export function Saved({ first, phone, choices, onClose }: { first: boolean; phon
     setSent(true)
   }
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 md:items-center" role="dialog" aria-modal="true" aria-label="Wallpaper saved">
-      <div className="relative w-full max-w-md overflow-hidden rounded-lg border border-[var(--line)] bg-[var(--bg)] p-5">
-        {first && (
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-0">
-            {Array.from({ length: 28 }, (_, i) => (
-              <span key={i} className="confetti" style={{ left: `${(i * 37) % 100}%`, background: PIECES[i % PIECES.length], animationDelay: `${(i % 7) * 0.08}s` }} />
-            ))}
-          </div>
-        )}
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-3 pt-6 md:pt-16" role="dialog" aria-modal="true" aria-label="Wallpaper saved">
+      {/* Confetti falls from the top of the whole screen, over everything. */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-10 overflow-hidden">
+        {Array.from({ length: first ? 70 : 36 }, (_, i) => (
+          <span key={i} className="confetti" style={{ left: `${(i * 37 + (i % 5) * 3) % 100}%`, background: PIECES[i % PIECES.length], width: 6 + (i % 4) * 2, height: 10 + (i % 3) * 4, animationDelay: `${(i % 12) * 0.09}s`, animationDuration: `${2.2 + (i % 5) * 0.35}s` }} />
+        ))}
+      </div>
+      <div className="relative w-full max-w-md rounded-lg border border-[var(--line)] bg-[var(--bg)] p-5">
         <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-md border border-[var(--line)] text-[var(--muted)] hover:border-[var(--line-strong)]"><X size={16} /></button>
         <h2 className="flex items-center gap-2 pr-10 text-xl font-bold"><PartyPopper size={22} className="text-[#ffc454]" />{first ? 'You made your first wallpaper!' : 'Wallpaper ready'}</h2>
         <p className="mt-2 text-sm text-[var(--muted)]">
