@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { photoRect } from './render'
 import { boxOf, listLayout, overlaps, scatterLayout, type Area, type Measure } from './layout'
 import { displayText, initials } from './text'
 
@@ -64,5 +65,23 @@ describe('scatter variety', () => {
     expect(turns.size).toBeGreaterThan(60)
     expect(sideways).toBeGreaterThan(20)
     expect(flat).toBeGreaterThan(sideways)
+  })
+})
+
+describe('photo crop', () => {
+  it('always covers the whole screen, at any zoom and position', () => {
+    for (const [pw, ph] of [[4000, 3000], [900, 1600], [500, 500]]) {
+      for (const zoom of [undefined, 1, 2.5, 4]) {
+        for (const x of [undefined, 0, 0.3, 1, 7]) {
+          for (const y of [undefined, 0, 0.8, 1, -3]) {
+            const r = photoRect(pw!, ph!, 1290, 2796, { zoom, x, y })
+            expect(r.x).toBeLessThanOrEqual(0.001)
+            expect(r.y).toBeLessThanOrEqual(0.001)
+            expect(r.x + r.width).toBeGreaterThanOrEqual(1290 - 0.001)
+            expect(r.y + r.height).toBeGreaterThanOrEqual(2796 - 0.001)
+          }
+        }
+      }
+    }
   })
 })

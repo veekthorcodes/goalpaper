@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Download, ImagePlus, Moon, Plus, RotateCcw, Shuffle, Sun, X } from 'lucide-react'
 import { DEVICES } from './engine/devices'
+import { FONTS } from './engine/fonts'
 import { render } from './engine/render'
 import { STYLES, styleById } from './engine/styles'
 import { MAX_GOALS, type DeviceId, type Goal, type LayoutId, type PrivacyId, type WallpaperSpec } from './engine/types'
@@ -54,9 +56,17 @@ function ColourField({ label, value, fallback, onChange }: { label: string; valu
       <span className={LABEL}>{label}</span>
       <div className="flex gap-2">
         <input type="color" value={value ?? fallback} onChange={(e) => onChange(e.target.value)} aria-label={label} className={`${FIELD} min-w-0 cursor-pointer p-1`} />
-        {value && <button type="button" onClick={() => onChange(undefined)} aria-label={`Use the style's ${label.toLowerCase()}`} title="Back to the style's own colour" className="h-11 shrink-0 rounded-md border border-[var(--line)] px-3 text-[var(--muted)] hover:border-[var(--line-strong)]">×</button>}
+        {value && <button type="button" onClick={() => onChange(undefined)} aria-label={`Use the style's ${label.toLowerCase()}`} title="Back to the style's own colour" className="h-11 shrink-0 rounded-md border border-[var(--line)] grid w-11 place-items-center text-[var(--muted)] hover:border-[var(--line-strong)]"><RotateCcw size={16} /></button>}
       </div>
     </div>
+  )
+}
+
+function Slider({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
+  return (
+    <label className="block text-sm"><span className="text-[var(--muted)]">{label}</span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full" />
+    </label>
   )
 }
 
@@ -95,7 +105,8 @@ export default function App() {
 
   // The bundled fonts load after the page; draw again once they are in.
   useEffect(() => {
-    void Promise.all([document.fonts.load("400 40px Anton"), document.fonts.load("400 40px 'Archivo Black'")]).then(() => setFontsReady(true))
+    const all = ["400 40px Anton", "400 40px 'Archivo Black'", ...FONTS.map((f) => `${f.weight} 40px ${f.family}`)]
+    void Promise.all(all.map((f) => document.fonts.load(f))).then(() => setFontsReady(true))
   }, [])
 
   useEffect(() => {
@@ -114,7 +125,7 @@ export default function App() {
   const pickPhoto = (file: File | undefined) => {
     if (!file) return
     const img = new Image()
-    img.onload = () => { setPhoto(img); update({ photo: spec.photo ?? { dim: 0.45 } }) }
+    img.onload = () => { setPhoto(img); update({ photo: { dim: spec.photo?.dim ?? 0.45 } }) }
     img.src = URL.createObjectURL(file)
   }
 
@@ -129,6 +140,7 @@ export default function App() {
     }, 'image/png')
   }
 
+  const ph = spec.photo ?? { dim: 0.45 }
   const label = LABEL
   return (
     <main className="mx-auto grid max-w-5xl gap-8 p-5 md:grid-cols-[1fr_320px] md:p-10">
@@ -139,7 +151,7 @@ export default function App() {
             <p className="mt-1 text-[var(--muted)]">Your goals, on your wallpaper. Nothing you type leaves this device.</p>
           </div>
           <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            className="h-11 shrink-0 rounded-md border border-[var(--line)] px-3 text-sm hover:border-[var(--line-strong)]">{theme === 'dark' ? 'Light' : 'Dark'}</button>
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-[var(--line)] hover:border-[var(--line-strong)]">{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
         </header>
 
         <div>
@@ -153,12 +165,12 @@ export default function App() {
                     <input value={g.code ?? ''} onChange={(e) => setGoal(i, { code: e.target.value })} maxLength={20} placeholder={`Code word for goal ${i + 1}`} aria-label={`Code word for goal ${i + 1}`} className={`${FIELD} border-dashed`} />
                   )}
                 </div>
-                <button type="button" onClick={() => removeGoal(i)} aria-label={`Remove goal ${i + 1}`} className="h-11 shrink-0 rounded-md border border-[var(--line)] px-3 text-[var(--muted)] hover:border-[var(--line-strong)]">×</button>
+                <button type="button" onClick={() => removeGoal(i)} aria-label={`Remove goal ${i + 1}`} className="h-11 shrink-0 rounded-md border border-[var(--line)] grid w-11 place-items-center text-[var(--muted)] hover:border-[var(--line-strong)]"><X size={16} /></button>
               </div>
             ))}
           </div>
           {spec.privacy === 'code' && <p className="mt-2 text-sm text-[var(--muted)]">Type a code word under each goal. The wallpaper shows the code word, and only you know what it stands for.</p>}
-          {spec.goals.length < MAX_GOALS && <button type="button" onClick={addGoal} className="mt-2 text-sm text-[var(--muted)] underline underline-offset-4">Add a goal</button>}
+          {spec.goals.length < MAX_GOALS && <button type="button" onClick={addGoal} className="mt-2 flex items-center gap-1 text-sm text-[var(--muted)] hover:text-[var(--fg)]"><Plus size={16} />Add a goal</button>}
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -166,27 +178,32 @@ export default function App() {
           <Select label="Layout" value={spec.layout} options={LAYOUTS.map((x) => ({ id: x.id, name: x.name }))} onChange={(layout) => update({ layout })} />
           <Select label="Privacy" value={spec.privacy} options={PRIVACY.map((x) => ({ id: x.id, name: x.name }))} onChange={(privacy) => update({ privacy })} />
           <Select label="Screen" value={device} options={Object.values(DEVICES).map((x) => ({ id: x.id, name: x.name }))} onChange={setDevice} />
+          <div className="col-span-2"><Select label="Font" value={spec.fontId ?? ''} options={[{ id: '', name: "The style's own font" }, ...FONTS.map((f) => ({ id: f.id, name: f.name }))]} onChange={(fontId) => update({ fontId: fontId || undefined })} /></div>
           <ColourField label="Background colour" value={spec.backgroundColor} fallback={styleById(spec.styleId).base} onChange={(backgroundColor) => update({ backgroundColor })} />
           <ColourField label="Text colour" value={spec.textColor} fallback="#ffffff" onChange={(textColor) => update({ textColor })} />
           <div className="col-span-2">
             <span className={label}>Background photo</span>
             <div className="flex gap-2">
-              <label className={`${FIELD} flex cursor-pointer items-center justify-center hover:border-[var(--line-strong)]`}>
-                {photo ? 'Change photo' : 'Add a photo'}
+              <label className={`${FIELD} flex cursor-pointer items-center justify-center gap-2 hover:border-[var(--line-strong)]`}>
+                <ImagePlus size={16} />{photo ? 'Change photo' : 'Add a photo'}
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
               </label>
-              {photo && <button type="button" onClick={() => { setPhoto(null); update({ photo: undefined }) }} aria-label="Remove photo" className="h-11 shrink-0 rounded-md border border-[var(--line)] px-3 text-[var(--muted)] hover:border-[var(--line-strong)]">×</button>}
+              {photo && <button type="button" onClick={() => { setPhoto(null); update({ photo: undefined }) }} aria-label="Remove photo" className="h-11 shrink-0 rounded-md border border-[var(--line)] grid w-11 place-items-center text-[var(--muted)] hover:border-[var(--line-strong)]"><X size={16} /></button>}
             </div>
           </div>
         </div>
         {spec.privacy !== 'off' && <p className="-mt-3 text-sm text-[var(--muted)]">{PRIVACY.find((x) => x.id === spec.privacy)?.hint}</p>}
         {photo && (
-          <label className="block"><span className={label}>Shade over the photo (uses the background colour)</span>
-            <input type="range" min={0} max={0.85} step={0.05} value={spec.photo?.dim ?? 0.45} onChange={(e) => update({ photo: { dim: Number(e.target.value) } })} className="w-full" />
-          </label>
+          <div className="space-y-3 rounded-md border border-[var(--line)] bg-[var(--field)] p-3">
+            <p className="text-sm text-[var(--muted)]">Choose the part of the photo to show. Zoom in, then slide it across or up and down.</p>
+            <Slider label="Zoom" min={1} max={4} step={0.05} value={ph.zoom ?? 1} onChange={(zoom) => update({ photo: { ...ph, zoom } })} />
+            <Slider label="Left to right" min={0} max={1} step={0.01} value={ph.x ?? 0.5} onChange={(x) => update({ photo: { ...ph, x } })} />
+            <Slider label="Top to bottom" min={0} max={1} step={0.01} value={ph.y ?? 0.5} onChange={(y) => update({ photo: { ...ph, y } })} />
+            <Slider label="Colour shade over the photo" min={0} max={0.85} step={0.05} value={ph.dim} onChange={(dim) => update({ photo: { ...ph, dim } })} />
+          </div>
         )}
 
-        {spec.layout === 'scatter' && <button type="button" onClick={() => update({ seed: Math.floor(Math.random() * 1e9) })} className="h-11 w-full rounded-md bg-[var(--solid)] px-4 text-sm font-semibold text-[var(--solid-fg)]">Shuffle</button>}
+        {spec.layout === 'scatter' && <button type="button" onClick={() => update({ seed: Math.floor(Math.random() * 1e9) })} className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-[var(--solid)] px-4 text-sm font-semibold text-[var(--solid-fg)]"><Shuffle size={16} />Shuffle</button>}
       </section>
 
       {/* On phones the preview sticks to the top while you scroll the controls; the size choice and download sit at the bottom. */}
@@ -194,7 +211,7 @@ export default function App() {
         <div className="max-md:sticky max-md:top-0 max-md:z-10 max-md:order-first max-md:-mx-5 max-md:bg-[var(--bg)] max-md:px-5 max-md:py-3">
           <canvas ref={canvas} className="mx-auto max-h-[38vh] rounded-lg border border-[var(--line)] md:max-h-none md:w-full" style={{ aspectRatio: `${d.width} / ${d.height}` }} aria-label="Wallpaper preview" />
         </div>
-        <button type="button" onClick={download} disabled={goals.length === 0} className="w-full rounded-md bg-[var(--solid)] px-4 py-3 font-semibold text-[var(--solid-fg)] disabled:opacity-40">Download for {d.name}</button>
+        <button type="button" onClick={download} disabled={goals.length === 0} className="flex w-full items-center justify-center gap-2 rounded-md bg-[var(--solid)] px-4 py-3 font-semibold text-[var(--solid-fg)] disabled:opacity-40"><Download size={18} />Download for {d.name}</button>
         <p className="text-center text-xs text-[var(--muted)]">{d.width} × {d.height} pixels</p>
       </aside>
     </main>
