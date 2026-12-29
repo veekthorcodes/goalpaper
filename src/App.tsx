@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DEVICES } from './engine/devices'
 import { render, safeArea } from './engine/render'
-import { STYLES } from './engine/styles'
+import { STYLES, styleById } from './engine/styles'
 import { MAX_GOALS, type DeviceId, type FreePosition, type Goal, type LayoutId, type PrivacyId, type WallpaperSpec } from './engine/types'
 
 const STORAGE_KEY = 'goalpaper.v1'
@@ -41,6 +41,19 @@ function load(): WallpaperSpec {
 
 const FIELD = 'h-11 w-full rounded-md border border-[var(--line)] bg-[var(--field)] px-3 text-sm outline-none focus:border-[var(--line-strong)]'
 const LABEL = 'mb-2 block text-xs font-semibold uppercase tracking-wide text-[var(--muted)]'
+
+/** A colour picker that shows the style's own colour until the user picks one, with a way back. */
+function ColourField({ label, value, fallback, onChange }: { label: string; value: string | undefined; fallback: string; onChange: (v: string | undefined) => void }) {
+  return (
+    <div className="min-w-0">
+      <span className={LABEL}>{label}</span>
+      <div className="flex gap-2">
+        <input type="color" value={value ?? fallback} onChange={(e) => onChange(e.target.value)} aria-label={label} className={`${FIELD} min-w-0 cursor-pointer p-1`} />
+        {value && <button type="button" onClick={() => onChange(undefined)} aria-label={`Use the style's ${label.toLowerCase()}`} title="Back to the style's own colour" className="h-11 shrink-0 rounded-md border border-[var(--line)] px-3 text-[var(--muted)] hover:border-[var(--line-strong)]">×</button>}
+      </div>
+    </div>
+  )
+}
 
 function Select<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; name: string; hint?: string }[]; onChange: (v: T) => void }) {
   return (
@@ -186,14 +199,13 @@ export default function App() {
           <Select label="Layout" value={spec.layout} options={LAYOUTS.map((x) => ({ id: x.id, name: x.name }))} onChange={(layout) => { update({ layout }); setMoving(false) }} />
           <Select label="Privacy" value={spec.privacy} options={PRIVACY.map((x) => ({ id: x.id, name: x.name }))} onChange={(privacy) => update({ privacy })} />
           <Select label="Screen" value={device} options={Object.values(DEVICES).map((x) => ({ id: x.id, name: x.name }))} onChange={setDevice} />
-          <label className="block"><span className={label}>Colour</span>
-            <input type="color" value={spec.accent} onChange={(e) => update({ accent: e.target.value })} className={`${FIELD} cursor-pointer p-1`} />
-          </label>
-          <div>
+          <ColourField label="Background colour" value={spec.backgroundColor} fallback={styleById(spec.styleId).base} onChange={(backgroundColor) => update({ backgroundColor })} />
+          <ColourField label="Text colour" value={spec.textColor} fallback="#ffffff" onChange={(textColor) => update({ textColor })} />
+          <div className="col-span-2">
             <span className={label}>Background photo</span>
             <div className="flex gap-2">
               <label className={`${FIELD} flex cursor-pointer items-center justify-center hover:border-[var(--line-strong)]`}>
-                {photo ? 'Change' : 'Add a photo'}
+                {photo ? 'Change photo' : 'Add a photo'}
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
               </label>
               {photo && <button type="button" onClick={() => { setPhoto(null); update({ photo: undefined }) }} aria-label="Remove photo" className="h-11 shrink-0 rounded-md border border-[var(--line)] px-3 text-[var(--muted)] hover:border-[var(--line-strong)]">×</button>}
@@ -202,7 +214,7 @@ export default function App() {
         </div>
         {spec.privacy !== 'off' && <p className="-mt-3 text-sm text-[var(--muted)]">{PRIVACY.find((x) => x.id === spec.privacy)?.hint}</p>}
         {photo && (
-          <label className="block"><span className={label}>Darken photo</span>
+          <label className="block"><span className={label}>Shade over the photo (uses the background colour)</span>
             <input type="range" min={0} max={0.85} step={0.05} value={spec.photo?.dim ?? 0.45} onChange={(e) => update({ photo: { dim: Number(e.target.value) } })} className="w-full" />
           </label>
         )}

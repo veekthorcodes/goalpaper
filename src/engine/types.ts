@@ -24,13 +24,17 @@ export interface WallpaperSpec {
   layout: LayoutId
   privacy: PrivacyId
   goals: Goal[]
-  /** Accent colour as a CSS colour string. */
+  /** Accent colour some styles use for one of their text colours. */
   accent: string
+  /** Background colour chosen by the user. Unset means the style's own background. With a photo, this is the shade laid over it. */
+  backgroundColor?: string
+  /** Text colour chosen by the user. Unset means the style's own colours. */
+  textColor?: string
   /** Changing the seed reshuffles the scattered layout. */
   seed: number
   /** Positions chosen by hand. Used by the 'free' layout. */
   positions?: FreePosition[]
-  /** Background photo settings. The photo itself never leaves the device. */
+  /** Background photo settings. dim is how strong the shade over the photo is, 0 to 1. The photo itself never leaves the device. */
   photo?: { dim: number }
 }
 

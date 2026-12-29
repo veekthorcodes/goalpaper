@@ -12,3 +12,5 @@
 - On phones the preview stays pinned at the top while you change settings.
 - Corners are less rounded throughout.
 - Light and dark themes for the app, following the device setting at first, with a button to switch.
+- Separate background colour and text colour. Each starts as the style's own and can be reset.
+- With a photo, the shade laid over it uses the background colour, with a slider for its strength.
