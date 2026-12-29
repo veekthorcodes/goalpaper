@@ -14,19 +14,46 @@ importers:
       '@fontsource/archivo-black':
         specifier: ^6.0.0
         version: 6.0.0
+      '@fontsource/bangers':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/bebas-neue':
         specifier: ^6.0.0
         version: 6.0.0
       '@fontsource/caveat':
         specifier: ^6.0.1
         version: 6.0.1
+      '@fontsource/dancing-script':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/fredericka-the-great':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/metal-mania':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/pacifico':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/permanent-marker':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/playfair-display':
         specifier: ^6.0.1
         version: 6.0.1
       '@fontsource/poppins':
         specifier: ^6.0.0
         version: 6.0.0
+      '@fontsource/press-start-2p':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource/righteous':
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/space-grotesk':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/vt323':
         specifier: ^6.0.1
         version: 6.0.1
       lucide-react:
@@ -78,11 +105,29 @@ packages:
   '@fontsource/archivo-black@6.0.0':
     resolution: {integrity: sha512-cdJsNTgvP6RExNDE3mAhrbZ4sGH6a4ohMViL/AOSGJZdeph7xAAyjRkNthtAR2NRvAhhxnPDa8Mv9hJZe6UxTA==}
 
+  '@fontsource/bangers@6.0.1':
+    resolution: {integrity: sha512-+QbakGst2q6I7Ko8DiSBINAulxuqDW+qZYjbcwINKTP+f4BHKTRAaX2hBKyyMiMWuQ/S9L/zYze3lGmv2gbAqg==}
+
   '@fontsource/bebas-neue@6.0.0':
     resolution: {integrity: sha512-5oVH+B/TkhUeZuMNdHbdZU4Zf1zGwpe7HoIFjs6Qw515Yj/j/PsX0jjvHhq3UI9RCfgZKhw+L43660V5vd+d3g==}
 
   '@fontsource/caveat@6.0.1':
     resolution: {integrity: sha512-0PrZRH4CLrUEo4xCzqQK8xIRxY+zl7ZrJiN4y117TvqEDR2ft2VmHoFgqaw0BoFvw/P8K0MeXi3gCcx9i2ubeA==}
+
+  '@fontsource/dancing-script@6.0.1':
+    resolution: {integrity: sha512-RgfNQfGXlg59ujHe0qSFocNPswssqlQLkSre4ZHzfwoGmRzNeMz49PuVvk0pNEnET5rau3F6QuKOOSI2k3G99A==}
+
+  '@fontsource/fredericka-the-great@6.0.0':
+    resolution: {integrity: sha512-PGBLCaPQO3xcvgdqxtHqHoHZrYhu90S16WI2QHT5TG0/JDF0+n+Sq846hfJTuMBPwlnh02f7Rh32teZzjVveZg==}
+
+  '@fontsource/metal-mania@6.0.0':
+    resolution: {integrity: sha512-6mG/OXM4uU7cPRBMKm3G0nWzBoc14OhZvLATjw/p3y6MLKsL6uBP7uytt5UoD1UAc7b2FyiEhwI+pEZzkGrkQw==}
+
+  '@fontsource/pacifico@6.0.1':
+    resolution: {integrity: sha512-mZqtyGDYkgXwrQvL4iopLuvKioNXyruQQIg/4Bv+O48MNMcarWXTK5FtiNpcI5KN6mtBFaJ8Zno3/3PZ+XP82g==}
+
+  '@fontsource/permanent-marker@6.0.0':
+    resolution: {integrity: sha512-2meK1nC2V1ibe1adZoaxQMtqJkQbJ/QdUjUEyq+l2vRwbm7jKfNUWmhqfjuiWgS0JPsiqZ7lZvdHG0aQPwQdFQ==}
 
   '@fontsource/playfair-display@6.0.1':
     resolution: {integrity: sha512-b9NukeclWtjI3IFRP2PzdzPEcoDRDZ89rGXztc+Pk9CzZ1xiHt0O3rrs2kYUolBdo6Bk5xPMt0inNowTOUeXIQ==}
@@ -90,8 +135,17 @@ packages:
   '@fontsource/poppins@6.0.0':
     resolution: {integrity: sha512-H1aENz9cCd0b5L5S/wFGo7/kyFzX0JpJ4jwjw3xpVstzbIKjnpgZ4oRmVx0ALn57+0OvrHq+0zf4e14ZiCO9TA==}
 
+  '@fontsource/press-start-2p@6.0.0':
+    resolution: {integrity: sha512-4xZ+lrIyzPSVJQgDDFPBzlDjkdw97XZfw/lEYdX3CXbNYcntlcApcTdNbGLvWa6FPP5EywfxIKR5SxoD40KV+w==}
+
+  '@fontsource/righteous@6.0.0':
+    resolution: {integrity: sha512-Ey4eCfrrbp73WPi7z24u469fDLuSALFS9PqoFZNgT5NQW/MNG/CSx6EnCgXrdZfJmppvHOI1ze61RlGUKQubGQ==}
+
   '@fontsource/space-grotesk@6.0.1':
     resolution: {integrity: sha512-wnAy4EByT3+hvfRbGhoFWUJqwiypadw+KqMK6OBS/qz+NhKRYKG5zIiEzCHrCsADFgDN9tQuk75Y9CB0Pqws1A==}
+
+  '@fontsource/vt323@6.0.1':
+    resolution: {integrity: sha512-wVEohTVUIodupBol6shOeU1nDyWMEI95WCbix+KSvRVIX2kuylCPgp9/zmvWWvyL08HxNRSeCM8Eol1MOyhmYQ==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -906,15 +960,33 @@ snapshots:
 
   '@fontsource/archivo-black@6.0.0': {}
 
+  '@fontsource/bangers@6.0.1': {}
+
   '@fontsource/bebas-neue@6.0.0': {}
 
   '@fontsource/caveat@6.0.1': {}
+
+  '@fontsource/dancing-script@6.0.1': {}
+
+  '@fontsource/fredericka-the-great@6.0.0': {}
+
+  '@fontsource/metal-mania@6.0.0': {}
+
+  '@fontsource/pacifico@6.0.1': {}
+
+  '@fontsource/permanent-marker@6.0.0': {}
 
   '@fontsource/playfair-display@6.0.1': {}
 
   '@fontsource/poppins@6.0.0': {}
 
+  '@fontsource/press-start-2p@6.0.0': {}
+
+  '@fontsource/righteous@6.0.0': {}
+
   '@fontsource/space-grotesk@6.0.1': {}
+
+  '@fontsource/vt323@6.0.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
