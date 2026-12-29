@@ -2,12 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, ImagePlus, Moon, Plus, RotateCcw, Shuffle, Sun, X } from 'lucide-react'
 import { DEVICES } from './engine/devices'
 import { FONTS } from './engine/fonts'
+import { send } from './feedback'
+import { Saved } from './Saved'
 import { render } from './engine/render'
 import { STYLES, styleById } from './engine/styles'
 import { MAX_GOALS, type DeviceId, type Goal, type LayoutId, type PrivacyId, type WallpaperSpec } from './engine/types'
 
 const STORAGE_KEY = 'goalpaper.v1'
 const THEME_KEY = 'goalpaper.theme'
+const SAVES_KEY = 'goalpaper.saves'
 // True on phones and tablets whose browser can hand a picture to the share sheet.
 const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches
 type Theme = 'light' | 'dark'
@@ -99,6 +102,7 @@ export default function App() {
   const [fontsReady, setFontsReady] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [theme, setTheme] = useState<Theme>(startTheme)
+  const [saved, setSaved] = useState<{ first: boolean } | null>(null)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -142,13 +146,19 @@ export default function App() {
   // Phones: open the share sheet with the picture, where "Save Image" puts it in Photos.
   // A website cannot write to the photo library by itself, so this is the shortest route there.
   // Computers, and phones that cannot share files, get a normal download.
+  const choices = { style: spec.styleId, layout: spec.layout, font: spec.fontId ?? 'style', screen: device, photo: photo ? 'yes' : 'no' }
   const download = () => {
     canvas.current?.toBlob((blob) => {
       if (!blob) return
       const name = `goalpaper-${device}.png`
       const file = new File([blob], name, { type: 'image/png' })
+      // Remember that a wallpaper was made (on this device only) and count the choices, never the goals.
+      let before = 0
+      try { before = Number(localStorage.getItem(SAVES_KEY) ?? 0); localStorage.setItem(SAVES_KEY, String(before + 1)) } catch { /* ignore */ }
+      send({ ...choices, kind: 'saved' })
+      const done = () => setSaved({ first: before === 0 })
       if (canShare && navigator.canShare?.({ files: [file] })) {
-        navigator.share({ files: [file] }).catch(() => { /* closed without saving */ })
+        navigator.share({ files: [file] }).then(done).catch(() => { /* closed without saving */ })
         return
       }
       const a = document.createElement('a')
@@ -156,6 +166,7 @@ export default function App() {
       a.download = name
       a.click()
       URL.revokeObjectURL(a.href)
+      done()
     }, 'image/png')
   }
 
@@ -234,6 +245,7 @@ export default function App() {
         {canShare && <p className="text-center text-sm text-[var(--muted)]">Then tap "Save Image" to put it in your Photos.</p>}
         <p className="text-center text-xs text-[var(--muted)]">{d.width} × {d.height} pixels</p>
       </aside>
+      {saved && <Saved first={saved.first} phone={canShare} choices={choices} onClose={() => setSaved(null)} />}
     </main>
   )
 }

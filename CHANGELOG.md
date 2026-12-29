@@ -24,3 +24,4 @@
 - On phones the button opens the share sheet, where Save Image puts the wallpaper in Photos.
 - Logo, app icons, and a title, description and picture for when the link is shared.
 - Visit counting with Vercel Web Analytics: visits, countries and device types only. No cookies, and nothing the user types.
+- After saving: a small celebration (confetti on the first one), how to set the wallpaper, and a feedback form (rating, would you use it again, a note). The form shows once a place to send answers is set in `src/feedback.ts`.
