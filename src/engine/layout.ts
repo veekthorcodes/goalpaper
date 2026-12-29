@@ -1,5 +1,5 @@
 import { rng } from './text'
-import type { Placement } from './types'
+import type { FreePosition, Placement } from './types'
 
 export interface Area {
   x: number
@@ -92,16 +92,20 @@ export function scatterLayout(texts: string[], area: Area, measure: Measure, see
   return listLayout(texts, area, measure, 'center')
 }
 
-/** Goals at positions the user chose by hand. Missing positions fall back to a list. */
-export function freeLayout(texts: string[], area: Area, measure: Measure, positions: { x: number; y: number }[] | undefined): Placement[] {
+/** Goals at positions the user chose by hand, each with its own turn and size. Missing positions fall back to a list. */
+export function freeLayout(texts: string[], area: Area, measure: Measure, positions: FreePosition[] | undefined): Placement[] {
   const fallback = listLayout(texts, area, measure, 'center')
-  return texts.map((text, i) => {
+  return texts.map((_, i) => {
     const pos = positions?.[i]
-    if (!pos) return fallback[i]!
     const base = fallback[i]!
-    // Keep the whole text on screen, however far it is dragged.
-    const half = measure(text, base.size) / 2
-    const x = Math.min(area.x + area.width - half, Math.max(area.x + half, area.x + pos.x * area.width))
-    return { ...base, x, y: area.y + pos.y * area.height }
+    if (!pos) return base
+    const p: Placement = { ...base, size: base.size * (pos.scale ?? 1), rotation: pos.rotation ?? 0, x: area.x + pos.x * area.width, y: area.y + pos.y * area.height }
+    // Keep the middle of the text on screen, and the whole of it when it fits.
+    const b = boxOf(p, measure)
+    const halfW = Math.min((b.right - b.left) / 2, area.width / 2)
+    const halfH = Math.min((b.bottom - b.top) / 2, area.height / 2)
+    p.x = Math.min(area.x + area.width - halfW, Math.max(area.x + halfW, p.x))
+    p.y = Math.min(area.y + area.height - halfH, Math.max(area.y + halfH, p.y))
+    return p
   })
 }

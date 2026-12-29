@@ -6,3 +6,8 @@
 - First version of the screens: goal inputs, style, layout, privacy, colour, photo, live preview, download.
 - Tests for private text and for the list and scattered layouts.
 - Checks on every push: lint, tests, build.
+- Place it myself: each goal can now be turned a full circle and resized, with sliders and quick 90 degree buttons.
+- Place it myself: a Move goals button turns dragging on and off, so the page can still be scrolled on a phone.
+- Style, layout, privacy and screen are now dropdowns in a tidy grid, and colour and photo line up.
+- On phones the preview stays pinned at the top while you change settings.
+- Corners are less rounded throughout.
