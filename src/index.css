@@ -28,3 +28,8 @@
 }
 html, body { max-width: 100%; overflow-x: clip; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+
+/* Confetti on the first saved wallpaper. Square pieces, falling once. */
+.confetti { position: absolute; top: -12px; width: 8px; height: 12px; animation: confetti-fall 1.6s ease-in forwards; }
+@keyframes confetti-fall { to { transform: translateY(340px) rotate(540deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
