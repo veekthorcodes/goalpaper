@@ -23,3 +23,4 @@
 - Eight more layouts (ten in all): spaced out, left and right, stairs, standing columns, around the edges, circle, corners, one big goal. The photo slider now sets how visible the photo is, from hidden to fully clear.
 - On phones the button opens the share sheet, where Save Image puts the wallpaper in Photos.
 - Logo, app icons, and a title, description and picture for when the link is shared.
+- Visit counting with Vercel Web Analytics: visits, countries and device types only. No cookies, and nothing the user types.
