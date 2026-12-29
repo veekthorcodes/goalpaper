@@ -146,7 +146,7 @@ export default function App() {
   // Phones: open the share sheet with the picture, where "Save Image" puts it in Photos.
   // A website cannot write to the photo library by itself, so this is the shortest route there.
   // Computers, and phones that cannot share files, get a normal download.
-  const choices = { style: spec.styleId, layout: spec.layout, font: spec.fontId ?? 'style', screen: device, photo: photo ? 'yes' : 'no' }
+  const choices = { style: spec.styleId, layout: spec.layout, font: spec.fontId ?? 'style', screen: device, photo: Boolean(photo) }
   const download = () => {
     canvas.current?.toBlob((blob) => {
       if (!blob) return

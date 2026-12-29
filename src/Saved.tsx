@@ -1,17 +1,17 @@
 import { PartyPopper, Send, Star, X } from 'lucide-react'
 import { useState } from 'react'
-import { feedbackOn, send, type FeedbackRow } from './feedback'
+import { feedbackOn, send, type EventRow } from './feedback'
 
 const PIECES = ['#ffc454', '#ff4fd8', '#4fd8ff', '#39ff88', '#ffffff', '#f05a3c']
 
 /** Shown after a wallpaper is saved: a small celebration, how to set it, and a short feedback form. */
-export function Saved({ first, phone, choices, onClose }: { first: boolean; phone: boolean; choices: FeedbackRow; onClose: () => void }) {
+export function Saved({ first, phone, choices, onClose }: { first: boolean; phone: boolean; choices: Omit<EventRow, 'kind'>; onClose: () => void }) {
   const [rating, setRating] = useState(0)
   const [again, setAgain] = useState('')
   const [comment, setComment] = useState('')
   const [sent, setSent] = useState(false)
   const submit = () => {
-    send({ ...choices, kind: 'feedback', rating: String(rating), again, comment: comment.trim() })
+    send({ ...choices, kind: 'feedback', rating, again: again || undefined, comment: comment.trim() || undefined })
     setSent(true)
   }
   return (

@@ -1,26 +1,37 @@
 /**
- * Where feedback and save counts go. Empty url = nothing is sent and the rating form is hidden.
+ * Save counts and feedback go to one Supabase table (see supabase/events.sql).
  *
- * It is a Google Form's "formResponse" address, with the form's field ids below. Answers land in a
- * Google Sheet. Only choices (style, layout, font, screen) and what the person writes in the feedback
+ * The two values below come from the hosting settings (Vercel environment variables), not from this
+ * repo. Without them nothing is sent and the rating form stays hidden. The key is Supabase's public
+ * "anon" key: it is meant to be in the browser, and the table's rules let it add rows only.
+ *
+ * Only choices (style, layout, font, screen, photo yes/no) and what the person writes in the feedback
  * box are sent. Goals are never sent.
  */
-export const FEEDBACK = {
-  url: '',
-  fields: { kind: '', rating: '', again: '', comment: '', style: '', layout: '', font: '', screen: '', photo: '' },
+const URL_ = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/+$/, '') ?? ''
+const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? ''
+
+export interface EventRow {
+  kind: 'saved' | 'feedback'
+  rating?: number
+  again?: string
+  comment?: string
+  style?: string
+  layout?: string
+  font?: string
+  screen?: string
+  photo?: boolean
 }
 
-export type FeedbackRow = Partial<Record<keyof typeof FEEDBACK.fields, string>>
-
-export const feedbackOn = () => FEEDBACK.url !== ''
+export const feedbackOn = () => URL_ !== '' && KEY !== ''
 
 /** Sends one row. Fails quietly: feedback must never get in the way of the app. */
-export function send(row: FeedbackRow): void {
+export function send(row: EventRow): void {
   if (!feedbackOn()) return
-  const body = new URLSearchParams()
-  for (const [key, value] of Object.entries(row)) {
-    const id = FEEDBACK.fields[key as keyof typeof FEEDBACK.fields]
-    if (id && value) body.append(id, value)
-  }
-  void fetch(FEEDBACK.url, { method: 'POST', mode: 'no-cors', body }).catch(() => {})
+  void fetch(`${URL_}/rest/v1/events`, {
+    method: 'POST',
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify(row),
+    keepalive: true,
+  }).catch(() => {})
 }
