@@ -1,5 +1,5 @@
 import { rng } from './text'
-import type { FreePosition, Placement } from './types'
+import type { Placement } from './types'
 
 export interface Area {
   x: number
@@ -56,7 +56,20 @@ export function listLayout(texts: string[], area: Area, measure: Measure, align:
   }))
 }
 
-/** Goals placed around the safe area at different sizes and tilts, never overlapping. */
+/** A turn for one scattered goal: mostly loose tilts, sometimes steep, sometimes standing on its side. */
+function turn(rand: () => number): number {
+  const kind = rand()
+  const sign = rand() < 0.5 ? -1 : 1
+  if (kind < 0.5) return sign * rand() * 30
+  if (kind < 0.75) return sign * (35 + rand() * 30)
+  return sign * (82 + rand() * 16)
+}
+
+/**
+ * Goals thrown around the safe area at very different sizes and turns, never overlapping.
+ * Each goal tries several free spots and takes the one furthest from the goals already placed,
+ * so they spread over the whole screen instead of bunching up.
+ */
 export function scatterLayout(texts: string[], area: Area, measure: Measure, seed: number): Placement[] {
   // Sizes follow the smaller side of the area, so a wide desktop and a tall phone both look right.
   const unit = Math.min(area.width, area.height * 0.75)
@@ -66,46 +79,46 @@ export function scatterLayout(texts: string[], area: Area, measure: Measure, see
     const rand = rng(seed)
     const placed: Placement[] = []
     const boxes: Box[] = []
-    for (const [i, text] of texts.entries()) {
-      for (let attempt = 0; attempt < 300 && placed.length === i; attempt++) {
+    // The order is shuffled too, so the first goal is not always the one that gets the best spot.
+    const order = texts.map((_, i) => i)
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1))
+      ;[order[i], order[j]] = [order[j]!, order[i]!]
+    }
+    for (const i of order) {
+      const text = texts[i]!
+      let best: { p: Placement; b: Box; far: number } | undefined
+      let found = 0
+      // Turn and size are picked per goal, not per try, so easy-to-fit turns are not favoured. They are picked again if nothing fits.
+      let rotation = turn(rand)
+      let size = unit * (0.05 + rand() * 0.12) * scale
+      for (let attempt = 0; attempt < 400 && found < 8; attempt++) {
+        if (attempt > 0 && attempt % 80 === 0 && found === 0) {
+          rotation = turn(rand)
+          size = unit * (0.05 + rand() * 0.12) * scale
+        }
         const p: Placement = {
           text,
-          size: fit(text, unit * (0.07 + rand() * 0.07) * scale, area.width * 0.86, measure),
+          size: fit(text, size, area.width * 0.86, measure),
           x: area.x + rand() * area.width,
           y: area.y + rand() * area.height,
-          rotation: (rand() - 0.5) * 24,
+          rotation,
           colorIndex: i,
           align: 'center',
         }
         const b = boxOf(p, measure)
         const inside = b.left >= area.x && b.right <= area.x + area.width && b.top >= area.y && b.bottom <= area.y + area.height
-        if (inside && boxes.every((o) => !overlaps(b, o, gap))) {
-          placed.push(p)
-          boxes.push(b)
-        }
+        if (!inside || !boxes.every((o) => !overlaps(b, o, gap))) continue
+        found++
+        const far = placed.length === 0 ? 0 : Math.min(...placed.map((o) => Math.hypot(o.x - p.x, o.y - p.y)))
+        if (!best || far > best.far) best = { p, b, far }
       }
-      if (placed.length === i) break // this goal found no room at this size
+      if (!best) break // this goal found no room at this size
+      placed.push(best.p)
+      boxes.push(best.b)
     }
-    if (placed.length === texts.length) return placed
+    if (placed.length === texts.length) return placed.sort((a, b) => a.colorIndex - b.colorIndex)
   }
   // Nothing fitted even when small: a tidy list is better than overlapping words.
   return listLayout(texts, area, measure, 'center')
-}
-
-/** Goals at positions the user chose by hand, each with its own turn and size. Missing positions fall back to a list. */
-export function freeLayout(texts: string[], area: Area, measure: Measure, positions: FreePosition[] | undefined): Placement[] {
-  const fallback = listLayout(texts, area, measure, 'center')
-  return texts.map((_, i) => {
-    const pos = positions?.[i]
-    const base = fallback[i]!
-    if (!pos) return base
-    const p: Placement = { ...base, size: base.size * (pos.scale ?? 1), rotation: pos.rotation ?? 0, x: area.x + pos.x * area.width, y: area.y + pos.y * area.height }
-    // Keep the middle of the text on screen, and the whole of it when it fits.
-    const b = boxOf(p, measure)
-    const halfW = Math.min((b.right - b.left) / 2, area.width / 2)
-    const halfH = Math.min((b.bottom - b.top) / 2, area.height / 2)
-    p.x = Math.min(area.x + area.width - halfW, Math.max(area.x + halfW, p.x))
-    p.y = Math.min(area.y + area.height - halfH, Math.max(area.y + halfH, p.y))
-    return p
-  })
 }

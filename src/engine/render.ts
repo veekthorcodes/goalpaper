@@ -1,5 +1,5 @@
 import { DEVICES } from './devices'
-import { freeLayout, listLayout, scatterLayout, type Area, type Measure } from './layout'
+import { listLayout, scatterLayout, type Area, type Measure } from './layout'
 import { styleById } from './styles'
 import { displayText } from './text'
 import type { DeviceId, Placement, WallpaperSpec } from './types'
@@ -20,7 +20,6 @@ export function place(spec: WallpaperSpec, device: DeviceId, w: number, h: numbe
     .map((t) => (style.uppercase ? t.toUpperCase() : t))
   const area = safeArea(device, w, h)
   if (spec.layout === 'scatter') return scatterLayout(texts, area, measure, spec.seed)
-  if (spec.layout === 'free') return freeLayout(texts, area, measure, spec.positions)
   return listLayout(texts, area, measure, style.listAlign)
 }
 

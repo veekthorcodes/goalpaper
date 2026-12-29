@@ -21,3 +21,4 @@ Newest at the bottom. Each entry says what was decided and why.
 | 29 Dec 2026 | Dragging needs a Move goals button | On a phone, dragging on the preview blocked scrolling the page |
 | 29 Dec 2026 | Dropdowns instead of rows of buttons, and smaller corners | Codes found the buttons scattered and does not like fully rounded corners |
 | 29 Dec 2026 | Light and dark themes for the app | Codes asked for both. Wallpaper styles do not change with the theme |
+| 29 Dec 2026 | Dropped hand placement; Scattered does the job with a stronger shuffle | Codes tried dragging and turning on his phone and preferred to shuffle until it looks right. Less to maintain |
