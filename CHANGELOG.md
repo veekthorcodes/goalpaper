@@ -19,3 +19,4 @@
 - Font picker with seven bundled fonts, or the style's own.
 - Photo crop: zoom in and choose which part of the photo shows.
 - Icons on the theme switch, add, remove, reset, photo, shuffle and download.
+- Fifteen more styles (21 in all): black and white, paintbrush, rock, bubblegum pink, soft pastel, comic, retro arcade, terminal, sunset, ocean, forest, chalkboard, black and gold, night sky. Nine more fonts (16 in all).

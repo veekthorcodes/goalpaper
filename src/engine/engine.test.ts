@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { photoRect } from './render'
+import { STYLES } from './styles'
 import { boxOf, listLayout, overlaps, scatterLayout, type Area, type Measure } from './layout'
 import { displayText, initials } from './text'
 
@@ -82,6 +83,16 @@ describe('photo crop', () => {
           }
         }
       }
+    }
+  })
+})
+
+describe('styles', () => {
+  it('have unique ids and a usable base colour', () => {
+    expect(new Set(STYLES.map((s) => s.id)).size).toBe(STYLES.length)
+    for (const s of STYLES) {
+      expect(s.base).toMatch(/^#[0-9a-f]{6}$/)
+      expect(s.colors.length).toBeGreaterThan(0)
     }
   })
 })
