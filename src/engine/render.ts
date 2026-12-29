@@ -1,0 +1,70 @@
+import { DEVICES } from './devices'
+import { freeLayout, listLayout, scatterLayout, type Area, type Measure } from './layout'
+import { styleById } from './styles'
+import { displayText } from './text'
+import type { DeviceId, Placement, WallpaperSpec } from './types'
+
+/** Where goals may be placed on a device: clear of the clock and the bottom buttons. */
+export function safeArea(device: DeviceId, w: number, h: number): Area {
+  const d = DEVICES[device]
+  const side = w * 0.06
+  return { x: side, y: h * d.safeTop, width: w - side * 2, height: h * (1 - d.safeTop - d.safeBottom) }
+}
+
+/** Works out where every goal goes. Pure: same input, same output. */
+export function place(spec: WallpaperSpec, device: DeviceId, w: number, h: number, measure: Measure): Placement[] {
+  const style = styleById(spec.styleId)
+  const texts = spec.goals
+    .map((g) => displayText(g, spec.privacy))
+    .filter(Boolean)
+    .map((t) => (style.uppercase ? t.toUpperCase() : t))
+  const area = safeArea(device, w, h)
+  if (spec.layout === 'scatter') return scatterLayout(texts, area, measure, spec.seed)
+  if (spec.layout === 'free') return freeLayout(texts, area, measure, spec.positions)
+  return listLayout(texts, area, measure, style.listAlign)
+}
+
+/** Draws the whole wallpaper onto a canvas of any size. */
+export function render(ctx: CanvasRenderingContext2D, spec: WallpaperSpec, device: DeviceId, w: number, h: number, photo?: CanvasImageSource & { width: number; height: number }): Placement[] {
+  const style = styleById(spec.styleId)
+  ctx.save()
+  ctx.clearRect(0, 0, w, h)
+  if (photo && spec.photo) {
+    // Cover the canvas with the photo, then darken it so the words stay readable.
+    const scale = Math.max(w / photo.width, h / photo.height)
+    const pw = photo.width * scale
+    const ph = photo.height * scale
+    ctx.drawImage(photo, (w - pw) / 2, (h - ph) / 2, pw, ph)
+    ctx.fillStyle = `rgba(0,0,0,${spec.photo.dim})`
+    ctx.fillRect(0, 0, w, h)
+  } else {
+    style.background(ctx, w, h, spec.accent)
+  }
+  const font = (size: number) => `${style.weight} ${size}px ${style.font}`
+  const measure: Measure = (text, size) => {
+    ctx.font = font(size)
+    return ctx.measureText(text).width
+  }
+  const placements = place(spec, device, w, h, measure)
+  const onPhoto = Boolean(photo && spec.photo)
+  for (const p of placements) {
+    const raw = style.colors[p.colorIndex % style.colors.length]!
+    let color = raw === 'accent' ? spec.accent : raw
+    if (onPhoto && style.id === 'paper') color = raw === 'accent' ? spec.accent : '#ffffff'
+    ctx.save()
+    ctx.translate(p.x, p.y)
+    ctx.rotate((p.rotation * Math.PI) / 180)
+    ctx.font = font(p.size)
+    ctx.textAlign = p.align
+    ctx.textBaseline = 'middle'
+    if (onPhoto) {
+      ctx.shadowColor = 'rgba(0,0,0,0.6)'
+      ctx.shadowBlur = p.size * 0.25
+    }
+    ctx.fillStyle = color
+    ctx.fillText(p.text, 0, 0)
+    ctx.restore()
+  }
+  ctx.restore()
+  return placements
+}
