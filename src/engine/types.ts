@@ -9,6 +9,16 @@ export interface Goal {
   code?: string
 }
 
+/** Where one goal sits when placed by hand. x and y are fractions of the safe area (0 to 1). */
+export interface FreePosition {
+  x: number
+  y: number
+  /** Turn in degrees, -180 to 180. Defaults to 0. */
+  rotation?: number
+  /** Size multiplier. Defaults to 1. */
+  scale?: number
+}
+
 export interface WallpaperSpec {
   styleId: string
   layout: LayoutId
@@ -18,8 +28,8 @@ export interface WallpaperSpec {
   accent: string
   /** Changing the seed reshuffles the scattered layout. */
   seed: number
-  /** Positions chosen by hand, as fractions of the safe area (0 to 1). Used by the 'free' layout. */
-  positions?: { x: number; y: number }[]
+  /** Positions chosen by hand. Used by the 'free' layout. */
+  positions?: FreePosition[]
   /** Background photo settings. The photo itself never leaves the device. */
   photo?: { dim: number }
 }

@@ -2,9 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { DEVICES } from './engine/devices'
 import { render, safeArea } from './engine/render'
 import { STYLES } from './engine/styles'
-import { MAX_GOALS, type DeviceId, type Goal, type LayoutId, type PrivacyId, type WallpaperSpec } from './engine/types'
+import { MAX_GOALS, type DeviceId, type FreePosition, type Goal, type LayoutId, type PrivacyId, type WallpaperSpec } from './engine/types'
 
 const STORAGE_KEY = 'goalpaper.v1'
+const THEME_KEY = 'goalpaper.theme'
+type Theme = 'light' | 'dark'
+
+function startTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(THEME_KEY)
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch {
+    /* ignore */
+  }
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+}
 const LAYOUTS: { id: LayoutId; name: string; hint: string }[] = [
   { id: 'list', name: 'List', hint: 'One under another' },
   { id: 'scatter', name: 'Scattered', hint: 'Placed for you' },
@@ -27,17 +39,18 @@ function load(): WallpaperSpec {
   return START
 }
 
-function Choice<T extends string>({ value, options, onChange }: { value: T; options: { id: T; name: string; hint?: string }[]; onChange: (v: T) => void }) {
+const FIELD = 'h-11 w-full rounded-md border border-[var(--line)] bg-[var(--field)] px-3 text-sm outline-none focus:border-[var(--line-strong)]'
+const LABEL = 'mb-2 block text-xs font-semibold uppercase tracking-wide text-[var(--muted)]'
+
+function Select<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; name: string; hint?: string }[]; onChange: (v: T) => void }) {
   return (
-    <div className="flex flex-wrap gap-2">
-      {options.map((o) => (
-        <button key={o.id} type="button" onClick={() => onChange(o.id)} aria-pressed={value === o.id}
-          className={`rounded-xl border px-3 py-2 text-left text-sm transition ${value === o.id ? 'border-white bg-white text-black' : 'border-white/15 bg-white/5 hover:border-white/40'}`}>
-          <span className="block font-semibold">{o.name}</span>
-          {o.hint && <span className={`block text-xs ${value === o.id ? 'text-black/60' : 'text-white/50'}`}>{o.hint}</span>}
-        </button>
-      ))}
-    </div>
+    <label className="block min-w-0">
+      <span className={LABEL}>{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value as T)} className={`${FIELD} appearance-none bg-[var(--field-solid)] pr-8`}
+        style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23888'%3E%3Cpath d='M5 7l5 6 5-6z'/%3E%3C/svg%3E\")", backgroundRepeat: 'no-repeat', backgroundPosition: 'right 0.6rem center', backgroundSize: '1rem' }}>
+        {options.map((o) => <option key={o.id} value={o.id}>{o.hint ? `${o.name} (${o.hint})` : o.name}</option>)}
+      </select>
+    </label>
   )
 }
 
@@ -48,6 +61,14 @@ export default function App() {
   const [fontsReady, setFontsReady] = useState(false)
   const canvas = useRef<HTMLCanvasElement>(null)
   const dragging = useRef<number | null>(null)
+  const [selected, setSelected] = useState(0)
+  const [moving, setMoving] = useState(false)
+  const [theme, setTheme] = useState<Theme>(startTheme)
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try { localStorage.setItem(THEME_KEY, theme) } catch { /* ignore */ }
+  }, [theme])
   const d = DEVICES[device]
   const update = (patch: Partial<WallpaperSpec>) => setSpec((s) => ({ ...s, ...patch }))
   const goals = useMemo(() => spec.goals.filter((g) => g.text.trim()), [spec.goals])
@@ -101,33 +122,45 @@ export default function App() {
     const a = safeArea(device, d.width, d.height)
     return { x: Math.min(1, Math.max(0, (x - a.x) / a.width)), y: Math.min(1, Math.max(0, (y - a.y) / a.height)) }
   }
-  const currentPositions = () => {
+  const currentPositions = (): FreePosition[] => {
     const n = goals.length
     return Array.from({ length: n }, (_, i) => spec.positions?.[i] ?? { x: 0.5, y: (i + 0.5) / n })
   }
+  const setPosition = (i: number, patch: Partial<FreePosition>) => {
+    const pos = currentPositions()
+    if (!pos[i]) return
+    pos[i] = { ...pos[i], ...patch }
+    update({ positions: pos })
+  }
   const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (spec.layout !== 'free' || goals.length === 0) return
+    if (spec.layout !== 'free' || !moving || goals.length === 0) return
     const p = pointerAt(e)
     const pos = currentPositions()
     let best = 0
     pos.forEach((q, i) => { if (Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(pos[best]!.x - p.x, pos[best]!.y - p.y)) best = i })
     dragging.current = best
+    setSelected(best)
     e.currentTarget.setPointerCapture(e.pointerId)
   }
   const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (dragging.current === null) return
-    const pos = currentPositions()
-    pos[dragging.current] = pointerAt(e)
-    update({ positions: pos })
+    setPosition(dragging.current, pointerAt(e))
   }
+  const sel = Math.min(selected, Math.max(0, goals.length - 1))
+  const selPos = currentPositions()[sel]
 
-  const label = 'mb-2 block text-xs font-semibold uppercase tracking-wide text-white/50'
+  const label = LABEL
+  const canMove = spec.layout === 'free' && moving
   return (
     <main className="mx-auto grid max-w-5xl gap-8 p-5 md:grid-cols-[1fr_320px] md:p-10">
       <section className="space-y-7">
-        <header>
-          <h1 className="text-3xl font-bold">Goalpaper</h1>
-          <p className="mt-1 text-white/60">Your goals, on your wallpaper. Nothing you type leaves this device.</p>
+        <header className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold">Goalpaper</h1>
+            <p className="mt-1 text-[var(--muted)]">Your goals, on your wallpaper. Nothing you type leaves this device.</p>
+          </div>
+          <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            className="h-11 shrink-0 rounded-md border border-[var(--line)] px-3 text-sm hover:border-[var(--line-strong)]">{theme === 'dark' ? 'Light' : 'Dark'}</button>
         </header>
 
         <div>
@@ -136,53 +169,78 @@ export default function App() {
             {spec.goals.map((g, i) => (
               <div key={i} className="flex gap-2">
                 <input value={g.text} onChange={(e) => setGoal(i, { text: e.target.value })} maxLength={40} placeholder={`Goal ${i + 1}`} aria-label={`Goal ${i + 1}`}
-                  className="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/5 px-3 py-2 outline-none focus:border-white/60" />
+                  className="min-w-0 flex-1 rounded-md border border-[var(--line)] bg-[var(--field)] px-3 py-2 outline-none focus:border-[var(--line-strong)]" />
                 {spec.privacy === 'code' && (
                   <input value={g.code ?? ''} onChange={(e) => setGoal(i, { code: e.target.value })} maxLength={20} placeholder="Code word" aria-label={`Code word for goal ${i + 1}`}
-                    className="w-32 rounded-xl border border-white/15 bg-white/5 px-3 py-2 outline-none focus:border-white/60" />
+                    className="w-32 rounded-md border border-[var(--line)] bg-[var(--field)] px-3 py-2 outline-none focus:border-[var(--line-strong)]" />
                 )}
-                <button type="button" onClick={() => removeGoal(i)} aria-label={`Remove goal ${i + 1}`} className="rounded-xl border border-white/15 px-3 text-white/60 hover:border-white/40">×</button>
+                <button type="button" onClick={() => removeGoal(i)} aria-label={`Remove goal ${i + 1}`} className="rounded-md border border-[var(--line)] px-3 text-[var(--muted)] hover:border-[var(--line-strong)]">×</button>
               </div>
             ))}
           </div>
-          {spec.goals.length < MAX_GOALS && <button type="button" onClick={addGoal} className="mt-2 text-sm text-white/70 underline underline-offset-4">Add a goal</button>}
+          {spec.goals.length < MAX_GOALS && <button type="button" onClick={addGoal} className="mt-2 text-sm text-[var(--muted)] underline underline-offset-4">Add a goal</button>}
         </div>
 
-        <div><span className={label}>Style</span><Choice value={spec.styleId} options={STYLES.map((s) => ({ id: s.id, name: s.name }))} onChange={(styleId) => update({ styleId })} /></div>
-        <div>
-          <span className={label}>Layout</span>
-          <Choice value={spec.layout} options={LAYOUTS} onChange={(layout) => update({ layout })} />
-          {spec.layout === 'scatter' && <button type="button" onClick={() => update({ seed: Math.floor(Math.random() * 1e9) })} className="mt-3 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-black">Shuffle</button>}
-          {spec.layout === 'free' && <p className="mt-2 text-sm text-white/50">Drag the goals on the preview to move them.</p>}
-        </div>
-        <div><span className={label}>Privacy</span><Choice value={spec.privacy} options={PRIVACY} onChange={(privacy) => update({ privacy })} /></div>
-
-        <div className="flex flex-wrap items-end gap-6">
-          <label><span className={label}>Colour</span><input type="color" value={spec.accent} onChange={(e) => update({ accent: e.target.value })} className="h-10 w-16 cursor-pointer rounded-lg border border-white/15 bg-transparent" /></label>
+        <div className="grid grid-cols-2 gap-4">
+          <Select label="Style" value={spec.styleId} options={STYLES.map((x) => ({ id: x.id, name: x.name }))} onChange={(styleId) => update({ styleId })} />
+          <Select label="Layout" value={spec.layout} options={LAYOUTS.map((x) => ({ id: x.id, name: x.name }))} onChange={(layout) => { update({ layout }); setMoving(false) }} />
+          <Select label="Privacy" value={spec.privacy} options={PRIVACY.map((x) => ({ id: x.id, name: x.name }))} onChange={(privacy) => update({ privacy })} />
+          <Select label="Screen" value={device} options={Object.values(DEVICES).map((x) => ({ id: x.id, name: x.name }))} onChange={setDevice} />
+          <label className="block"><span className={label}>Colour</span>
+            <input type="color" value={spec.accent} onChange={(e) => update({ accent: e.target.value })} className={`${FIELD} cursor-pointer p-1`} />
+          </label>
           <div>
             <span className={label}>Background photo</span>
-            <div className="flex items-center gap-3">
-              <label className="cursor-pointer rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm hover:border-white/40">
-                {photo ? 'Change photo' : 'Add a photo'}
+            <div className="flex gap-2">
+              <label className={`${FIELD} flex cursor-pointer items-center justify-center hover:border-[var(--line-strong)]`}>
+                {photo ? 'Change' : 'Add a photo'}
                 <input type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
               </label>
-              {photo && <button type="button" onClick={() => { setPhoto(null); update({ photo: undefined }) }} className="text-sm text-white/60 underline underline-offset-4">Remove</button>}
+              {photo && <button type="button" onClick={() => { setPhoto(null); update({ photo: undefined }) }} aria-label="Remove photo" className="h-11 shrink-0 rounded-md border border-[var(--line)] px-3 text-[var(--muted)] hover:border-[var(--line-strong)]">×</button>}
             </div>
           </div>
-          {photo && (
-            <label className="min-w-40 flex-1"><span className={label}>Darken photo</span>
-              <input type="range" min={0} max={0.85} step={0.05} value={spec.photo?.dim ?? 0.45} onChange={(e) => update({ photo: { dim: Number(e.target.value) } })} className="w-full" />
-            </label>
-          )}
         </div>
+        {spec.privacy !== 'off' && <p className="-mt-3 text-sm text-[var(--muted)]">{PRIVACY.find((x) => x.id === spec.privacy)?.hint}</p>}
+        {photo && (
+          <label className="block"><span className={label}>Darken photo</span>
+            <input type="range" min={0} max={0.85} step={0.05} value={spec.photo?.dim ?? 0.45} onChange={(e) => update({ photo: { dim: Number(e.target.value) } })} className="w-full" />
+          </label>
+        )}
+
+        {spec.layout === 'scatter' && <button type="button" onClick={() => update({ seed: Math.floor(Math.random() * 1e9) })} className="h-11 w-full rounded-md bg-[var(--solid)] px-4 text-sm font-semibold text-[var(--solid-fg)]">Shuffle</button>}
+        {spec.layout === 'free' && goals.length > 0 && selPos && (
+          <div className="space-y-3 rounded-md border border-[var(--line)] bg-[var(--field)] p-3">
+            <button type="button" onClick={() => setMoving((m) => !m)} aria-pressed={moving}
+              className={`h-11 w-full rounded-md text-sm font-semibold ${moving ? 'bg-[#ffc454] text-black' : 'bg-[var(--solid)] text-[var(--solid-fg)]'}`}>{moving ? 'Done moving' : 'Move goals'}</button>
+            <p className="text-sm text-[var(--muted)]">{moving ? 'Drag a goal on the preview. Press Done moving to scroll the page again.' : 'Press Move goals, then drag them on the preview. Pick one below to turn or resize it.'}</p>
+            <div className="flex flex-wrap gap-2">
+              {goals.map((g, i) => (
+                <button key={i} type="button" onClick={() => setSelected(i)} aria-pressed={sel === i}
+                  className={`max-w-40 truncate rounded-md border px-3 py-1 text-sm ${sel === i ? 'border-[var(--solid)] bg-[var(--solid)] text-[var(--solid-fg)]' : 'border-[var(--line)] hover:border-[var(--line-strong)]'}`}>{g.text}</button>
+              ))}
+            </div>
+            <label className="block text-sm"><span className="flex justify-between text-[var(--muted)]"><span>Turn</span><span>{Math.round(selPos.rotation ?? 0)}°</span></span>
+              <input type="range" min={-180} max={180} step={1} value={selPos.rotation ?? 0} onChange={(e) => setPosition(sel, { rotation: Number(e.target.value) })} className="w-full" aria-label="Turn the selected goal" />
+            </label>
+            <label className="block text-sm"><span className="flex justify-between text-[var(--muted)]"><span>Size</span><span>{Math.round((selPos.scale ?? 1) * 100)}%</span></span>
+              <input type="range" min={0.4} max={3} step={0.05} value={selPos.scale ?? 1} onChange={(e) => setPosition(sel, { scale: Number(e.target.value) })} className="w-full" aria-label="Resize the selected goal" />
+            </label>
+            <div className="flex gap-2">
+              {[-90, 0, 90, 180].map((r) => <button key={r} type="button" onClick={() => setPosition(sel, { rotation: r })} className="rounded-md border border-[var(--line)] px-3 py-1 text-sm hover:border-[var(--line-strong)]">{r}°</button>)}
+              <button type="button" onClick={() => update({ positions: undefined })} className="ml-auto text-sm text-[var(--muted)] underline underline-offset-4">Reset all</button>
+            </div>
+          </div>
+        )}
       </section>
 
-      <aside className="space-y-4 md:sticky md:top-10 md:self-start">
-        <Choice value={device} options={Object.values(DEVICES).map((x) => ({ id: x.id, name: x.name }))} onChange={setDevice} />
-        <canvas ref={canvas} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => (dragging.current = null)} onPointerCancel={() => (dragging.current = null)}
-          className={`w-full rounded-3xl border border-white/10 ${spec.layout === 'free' ? 'cursor-grab touch-none' : ''}`} style={{ aspectRatio: `${d.width} / ${d.height}` }} aria-label="Wallpaper preview" />
-        <button type="button" onClick={download} disabled={goals.length === 0} className="w-full rounded-xl bg-white px-4 py-3 font-semibold text-black disabled:opacity-40">Download for {d.name}</button>
-        <p className="text-center text-xs text-white/40">{d.width} × {d.height} pixels</p>
+      {/* On phones the preview sticks to the top while you scroll the controls; the size choice and download sit at the bottom. */}
+      <aside className="max-md:contents space-y-4 md:sticky md:top-10 md:self-start">
+        <div className="max-md:sticky max-md:top-0 max-md:z-10 max-md:order-first max-md:-mx-5 max-md:bg-[var(--bg)] max-md:px-5 max-md:py-3">
+          <canvas ref={canvas} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => (dragging.current = null)} onPointerCancel={() => (dragging.current = null)}
+          className={`mx-auto max-h-[38vh] rounded-lg border border-[var(--line)] md:max-h-none md:w-full ${canMove ? 'cursor-grab touch-none ring-2 ring-[#ffc454]' : ''}`} style={{ aspectRatio: `${d.width} / ${d.height}` }} aria-label="Wallpaper preview" />
+        </div>
+        <button type="button" onClick={download} disabled={goals.length === 0} className="w-full rounded-md bg-[var(--solid)] px-4 py-3 font-semibold text-[var(--solid-fg)] disabled:opacity-40">Download for {d.name}</button>
+        <p className="text-center text-xs text-[var(--muted)]">{d.width} × {d.height} pixels</p>
       </aside>
     </main>
   )
