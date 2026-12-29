@@ -1,9 +1,9 @@
 /**
  * Save counts and feedback go to one Supabase table (see supabase/events.sql).
  *
- * The two values below come from the hosting settings (Vercel environment variables), not from this
- * repo. Without them nothing is sent and the rating form stays hidden. The key is Supabase's public
- * "anon" key: it is meant to be in the browser, and the table's rules let it add rows only.
+ * The two values below come from `.env.production` (or Vercel environment variables, which win).
+ * Without them nothing is sent and the rating form stays hidden. The key is Supabase's publishable
+ * key: it is meant to be in the browser, and the table's rules let it add rows only.
  *
  * Only choices (style, layout, font, screen, photo yes/no) and what the person writes in the feedback
  * box are sent. Goals are never sent.
@@ -30,7 +30,7 @@ export function send(row: EventRow): void {
   if (!feedbackOn()) return
   void fetch(`${URL_}/rest/v1/events`, {
     method: 'POST',
-    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
     body: JSON.stringify(row),
     keepalive: true,
   }).catch(() => {})
