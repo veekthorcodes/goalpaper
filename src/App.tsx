@@ -8,6 +8,8 @@ import { MAX_GOALS, type DeviceId, type Goal, type LayoutId, type PrivacyId, typ
 
 const STORAGE_KEY = 'goalpaper.v1'
 const THEME_KEY = 'goalpaper.theme'
+// True on phones and tablets whose browser can hand a picture to the share sheet.
+const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches
 type Theme = 'light' | 'dark'
 
 function startTheme(): Theme {
@@ -137,12 +139,21 @@ export default function App() {
     img.src = URL.createObjectURL(file)
   }
 
+  // Phones: open the share sheet with the picture, where "Save Image" puts it in Photos.
+  // A website cannot write to the photo library by itself, so this is the shortest route there.
+  // Computers, and phones that cannot share files, get a normal download.
   const download = () => {
     canvas.current?.toBlob((blob) => {
       if (!blob) return
+      const name = `goalpaper-${device}.png`
+      const file = new File([blob], name, { type: 'image/png' })
+      if (canShare && navigator.canShare?.({ files: [file] })) {
+        navigator.share({ files: [file] }).catch(() => { /* closed without saving */ })
+        return
+      }
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
-      a.download = `goalpaper-${device}.png`
+      a.download = name
       a.click()
       URL.revokeObjectURL(a.href)
     }, 'image/png')
@@ -155,7 +166,7 @@ export default function App() {
       <section className="space-y-7">
         <header className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold">Goalpaper</h1>
+            <h1 className="flex items-center gap-2 text-3xl font-bold"><img src="/favicon.svg" alt="" width={32} height={32} />Goalpaper</h1>
             <p className="mt-1 text-[var(--muted)]">Your goals, on your wallpaper. Nothing you type leaves this device.</p>
           </div>
           <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
@@ -219,7 +230,8 @@ export default function App() {
         <div className="max-md:sticky max-md:top-0 max-md:z-10 max-md:order-first max-md:-mx-5 max-md:bg-[var(--bg)] max-md:px-5 max-md:py-3">
           <canvas ref={canvas} className="mx-auto max-h-[38vh] rounded-lg border border-[var(--line)] md:max-h-none md:w-full" style={{ aspectRatio: `${d.width} / ${d.height}` }} aria-label="Wallpaper preview" />
         </div>
-        <button type="button" onClick={download} disabled={goals.length === 0} className="flex w-full items-center justify-center gap-2 rounded-md bg-[var(--solid)] px-4 py-3 font-semibold text-[var(--solid-fg)] disabled:opacity-40"><Download size={18} />Download for {d.name}</button>
+        <button type="button" onClick={download} disabled={goals.length === 0} className="flex w-full items-center justify-center gap-2 rounded-md bg-[var(--solid)] px-4 py-3 font-semibold text-[var(--solid-fg)] disabled:opacity-40"><Download size={18} />{canShare ? 'Save wallpaper' : `Download for ${d.name}`}</button>
+        {canShare && <p className="text-center text-sm text-[var(--muted)]">Then tap "Save Image" to put it in your Photos.</p>}
         <p className="text-center text-xs text-[var(--muted)]">{d.width} × {d.height} pixels</p>
       </aside>
     </main>
