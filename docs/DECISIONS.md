@@ -26,3 +26,4 @@ Newest at the bottom. Each entry says what was decided and why.
 | 29 Dec 2026 | Fonts are bundled with the app, not loaded from the web | Same look on every device, and nothing is fetched from outside |
 | 29 Dec 2026 | Arranged layouts fall back to a plain list when the goals cannot fit cleanly | Long goals must never overlap or run off the screen |
 | 29 Dec 2026 | Vercel Web Analytics for visit counts | Already on Vercel, free up to 50,000 events a month, no cookies. Counting saves and style picks needs custom events, which the free plan does not include |
+| 29 Dec 2026 | Supabase for feedback and save counts | Codes chose it over a Google Form. One add-only table; the website cannot read it. Keys live in Vercel settings, not in the repo |
