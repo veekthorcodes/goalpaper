@@ -11,3 +11,4 @@
 - Style, layout, privacy and screen are now dropdowns in a tidy grid, and colour and photo line up.
 - On phones the preview stays pinned at the top while you change settings.
 - Corners are less rounded throughout.
+- Light and dark themes for the app, following the device setting at first, with a button to switch.
