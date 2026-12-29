@@ -14,3 +14,5 @@
 - Light and dark themes for the app, following the device setting at first, with a button to switch.
 - Separate background colour and text colour. Each starts as the style's own and can be reset.
 - With a photo, the shade laid over it uses the background colour, with a slider for its strength.
+- Removed 'Place it myself'. Scattered is now much more varied: bigger size differences, steep and sideways turns, and goals spread over the whole screen.
+- Code words: the field now sits under each goal with a line explaining it, and the page no longer zooms or scrolls sideways on phones.

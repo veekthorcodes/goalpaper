@@ -15,7 +15,7 @@ Because of that, the same spec can later be put in a share link, saved to an acc
 | Types | `src/engine/types.ts` | The shape of a wallpaper |
 | Devices | `src/engine/devices.ts` | Sizes, and the areas kept clear for the clock and buttons |
 | Text | `src/engine/text.ts` | Private mode (initials, code words) and the seeded random generator |
-| Layout | `src/engine/layout.ts` | Where each goal goes: list, scattered, placed by hand. Pure functions, no browser needed |
+| Layout | `src/engine/layout.ts` | Where each goal goes: list or scattered. Pure functions, no browser needed |
 | Styles | `src/engine/styles.ts` | The list of styles. Each style is one entry of data plus a background painter |
 | Render | `src/engine/render.ts` | Draws background, photo and text onto a canvas of any size |
 | Screens | `src/App.tsx` | Collects the user's choices, shows the preview, downloads the image |
