@@ -30,15 +30,17 @@ export function render(ctx: CanvasRenderingContext2D, spec: WallpaperSpec, devic
   ctx.save()
   ctx.clearRect(0, 0, w, h)
   if (photo && spec.photo) {
-    // Cover the canvas with the photo, then darken it so the words stay readable.
+    // Cover the canvas with the photo, then lay a shade of the chosen colour over it so the words stay readable.
     const scale = Math.max(w / photo.width, h / photo.height)
     const pw = photo.width * scale
     const ph = photo.height * scale
     ctx.drawImage(photo, (w - pw) / 2, (h - ph) / 2, pw, ph)
-    ctx.fillStyle = `rgba(0,0,0,${spec.photo.dim})`
+    ctx.globalAlpha = spec.photo.dim
+    ctx.fillStyle = spec.backgroundColor ?? '#000000'
     ctx.fillRect(0, 0, w, h)
+    ctx.globalAlpha = 1
   } else {
-    style.background(ctx, w, h, spec.accent)
+    style.background(ctx, w, h, spec.backgroundColor ?? style.base, Boolean(spec.backgroundColor))
   }
   const font = (size: number) => `${style.weight} ${size}px ${style.font}`
   const measure: Measure = (text, size) => {
@@ -49,8 +51,9 @@ export function render(ctx: CanvasRenderingContext2D, spec: WallpaperSpec, devic
   const onPhoto = Boolean(photo && spec.photo)
   for (const p of placements) {
     const raw = style.colors[p.colorIndex % style.colors.length]!
-    let color = raw === 'accent' ? spec.accent : raw
-    if (onPhoto && style.id === 'paper') color = raw === 'accent' ? spec.accent : '#ffffff'
+    let color = spec.textColor ?? (raw === 'accent' ? spec.accent : raw)
+    // Paper's dark ink would vanish on a photo, so it turns white there unless the user picked a colour.
+    if (onPhoto && !spec.textColor && style.id === 'paper') color = raw === 'accent' ? spec.accent : '#ffffff'
     ctx.save()
     ctx.translate(p.x, p.y)
     ctx.rotate((p.rotation * Math.PI) / 180)

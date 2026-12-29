@@ -8,7 +8,10 @@ export interface Style {
   listAlign: 'left' | 'center'
   /** Text colours, cycled per goal. 'accent' is replaced by the user's colour. */
   colors: string[]
-  background: (ctx: CanvasRenderingContext2D, w: number, h: number, accent: string) => void
+  /** The style's own background colour, shown in the colour picker until the user picks another. */
+  base: string
+  /** Paints the background. `base` is the user's colour when they chose one, otherwise the style's own. */
+  background: (ctx: CanvasRenderingContext2D, w: number, h: number, base: string, custom: boolean) => void
 }
 
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
@@ -33,27 +36,34 @@ const glow = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
 export const STYLES: Style[] = [
   {
     id: 'minimal', name: 'Minimal', font: SANS, weight: 500, uppercase: false, listAlign: 'left',
-    colors: ['#f0f0f0', 'accent', '#aaaab2'],
-    background: (ctx, w, h) => fill(ctx, w, h, '#0e0e10'),
+    colors: ['#f0f0f0', 'accent', '#aaaab2'], base: '#0e0e10',
+    background: (ctx, w, h, base) => fill(ctx, w, h, base),
   },
   {
     id: 'gradient', name: 'Gradient', font: SANS, weight: 700, uppercase: false, listAlign: 'center',
-    colors: ['#ffffff'],
-    background: (ctx, w, h, accent) => {
+    colors: ['#ffffff'], base: '#ff785a',
+    background: (ctx, w, h, base, custom) => {
       const g = ctx.createLinearGradient(0, 0, 0, h)
-      g.addColorStop(0, accent)
-      g.addColorStop(0.5, '#9646c8')
-      g.addColorStop(1, '#282878')
+      g.addColorStop(0, base)
+      if (custom) {
+        // The user's colour fading into a deep shade of itself.
+        fill(ctx, w, h, base)
+        g.addColorStop(0, 'rgba(0,0,0,0)')
+        g.addColorStop(1, 'rgba(0,0,0,0.65)')
+      } else {
+        g.addColorStop(0.5, '#9646c8')
+        g.addColorStop(1, '#282878')
+      }
       ctx.fillStyle = g
       ctx.fillRect(0, 0, w, h)
     },
   },
   {
     id: 'grid', name: 'Grid', font: MONO, weight: 700, uppercase: true, listAlign: 'left',
-    colors: ['#e1f0ff', 'accent'],
-    background: (ctx, w, h) => {
-      fill(ctx, w, h, '#0c1c34')
-      ctx.strokeStyle = '#1a3052'
+    colors: ['#e1f0ff', 'accent'], base: '#0c1c34',
+    background: (ctx, w, h, base) => {
+      fill(ctx, w, h, base)
+      ctx.strokeStyle = 'rgba(140,180,255,0.14)'
       ctx.lineWidth = Math.max(1, w / 700)
       const step = w / 15
       ctx.beginPath()
@@ -64,22 +74,22 @@ export const STYLES: Style[] = [
   },
   {
     id: 'neon', name: 'Neon', font: TALL, weight: 400, uppercase: true, listAlign: 'left',
-    colors: ['#ff46aa', '#46e6ff', '#ffffff'],
-    background: (ctx, w, h) => {
-      fill(ctx, w, h, '#0a0618')
+    colors: ['#ff46aa', '#46e6ff', '#ffffff'], base: '#0a0618',
+    background: (ctx, w, h, base) => {
+      fill(ctx, w, h, base)
       glow(ctx, w * 0.1, h * 0.85, w * 0.95, 'rgba(255,40,140,0.55)')
       glow(ctx, w * 0.95, h * 0.05, w * 0.8, 'rgba(40,220,255,0.5)')
     },
   },
   {
     id: 'paper', name: 'Paper', font: SERIF, weight: 700, uppercase: false, listAlign: 'center',
-    colors: ['#30261c', 'accent', '#6e5a46'],
-    background: (ctx, w, h) => fill(ctx, w, h, '#f3ecde'),
+    colors: ['#30261c', 'accent', '#6e5a46'], base: '#f3ecde',
+    background: (ctx, w, h, base) => fill(ctx, w, h, base),
   },
   {
     id: 'block', name: 'Block', font: HEAVY, weight: 400, uppercase: true, listAlign: 'left',
-    colors: ['accent', '#f05a3c', '#5a8cff', '#f0f0ec'],
-    background: (ctx, w, h) => fill(ctx, w, h, '#141414'),
+    colors: ['accent', '#f05a3c', '#5a8cff', '#f0f0ec'], base: '#141414',
+    background: (ctx, w, h, base) => fill(ctx, w, h, base),
   },
 ]
 

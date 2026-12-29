@@ -16,3 +16,8 @@ Newest at the bottom. Each entry says what was decided and why.
 | 29 Dec 2026 | Users can add their own photo as the background | Makes wallpapers livelier. The app supplies no photos of its own, so there are no image-rights problems |
 | 29 Dec 2026 | Two fonts (Anton, Archivo Black) ship with the app | Phones do not have the same fonts, so two styles looked different per device |
 | 29 Dec 2026 | Name: Goalpaper | Chosen by Codes. It says what it is |
+| 29 Dec 2026 | Background colour and text colour are separate, and both are optional | Codes wanted the colour to shape the background too. Leaving them unset keeps each style's own look |
+| 29 Dec 2026 | The shade over a photo uses the background colour | So the photo stays visible but takes on the user's colour |
+| 29 Dec 2026 | Dragging needs a Move goals button | On a phone, dragging on the preview blocked scrolling the page |
+| 29 Dec 2026 | Dropdowns instead of rows of buttons, and smaller corners | Codes found the buttons scattered and does not like fully rounded corners |
+| 29 Dec 2026 | Light and dark themes for the app | Codes asked for both. Wallpaper styles do not change with the theme |
