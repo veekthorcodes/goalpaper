@@ -1,5 +1,6 @@
 import { DEVICES } from './devices'
 import { listLayout, scatterLayout, type Area, type Measure } from './layout'
+import { fontById } from './fonts'
 import { styleById } from './styles'
 import { displayText } from './text'
 import type { DeviceId, Placement, WallpaperSpec } from './types'
@@ -23,6 +24,15 @@ export function place(spec: WallpaperSpec, device: DeviceId, w: number, h: numbe
   return listLayout(texts, area, measure, style.listAlign)
 }
 
+/** Where the photo is drawn so it always covers the screen, zoomed and shifted to the part the user chose. */
+export function photoRect(pw: number, ph: number, w: number, h: number, crop: { zoom?: number; x?: number; y?: number }) {
+  const scale = Math.max(w / pw, h / ph) * Math.max(1, crop.zoom ?? 1)
+  const width = pw * scale
+  const height = ph * scale
+  const clamp = (v: number | undefined) => Math.min(1, Math.max(0, v ?? 0.5))
+  return { x: (w - width) * clamp(crop.x), y: (h - height) * clamp(crop.y), width, height }
+}
+
 /** Draws the whole wallpaper onto a canvas of any size. */
 export function render(ctx: CanvasRenderingContext2D, spec: WallpaperSpec, device: DeviceId, w: number, h: number, photo?: CanvasImageSource & { width: number; height: number }): Placement[] {
   const style = styleById(spec.styleId)
@@ -30,10 +40,8 @@ export function render(ctx: CanvasRenderingContext2D, spec: WallpaperSpec, devic
   ctx.clearRect(0, 0, w, h)
   if (photo && spec.photo) {
     // Cover the canvas with the photo, then lay a shade of the chosen colour over it so the words stay readable.
-    const scale = Math.max(w / photo.width, h / photo.height)
-    const pw = photo.width * scale
-    const ph = photo.height * scale
-    ctx.drawImage(photo, (w - pw) / 2, (h - ph) / 2, pw, ph)
+    const c = photoRect(photo.width, photo.height, w, h, spec.photo)
+    ctx.drawImage(photo, c.x, c.y, c.width, c.height)
     ctx.globalAlpha = spec.photo.dim
     ctx.fillStyle = spec.backgroundColor ?? '#000000'
     ctx.fillRect(0, 0, w, h)
@@ -41,7 +49,8 @@ export function render(ctx: CanvasRenderingContext2D, spec: WallpaperSpec, devic
   } else {
     style.background(ctx, w, h, spec.backgroundColor ?? style.base, Boolean(spec.backgroundColor))
   }
-  const font = (size: number) => `${style.weight} ${size}px ${style.font}`
+  const chosen = fontById(spec.fontId)
+  const font = (size: number) => `${chosen?.weight ?? style.weight} ${size}px ${chosen?.family ?? style.font}`
   const measure: Measure = (text, size) => {
     ctx.font = font(size)
     return ctx.measureText(text).width

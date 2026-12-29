@@ -22,3 +22,5 @@ Newest at the bottom. Each entry says what was decided and why.
 | 29 Dec 2026 | Dropdowns instead of rows of buttons, and smaller corners | Codes found the buttons scattered and does not like fully rounded corners |
 | 29 Dec 2026 | Light and dark themes for the app | Codes asked for both. Wallpaper styles do not change with the theme |
 | 29 Dec 2026 | Dropped hand placement; Scattered does the job with a stronger shuffle | Codes tried dragging and turning on his phone and preferred to shuffle until it looks right. Less to maintain |
+| 29 Dec 2026 | Photo crop uses sliders (zoom, across, up and down), not dragging | Dragging on the preview fought with scrolling on a phone |
+| 29 Dec 2026 | Fonts are bundled with the app, not loaded from the web | Same look on every device, and nothing is fetched from outside |

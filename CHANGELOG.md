@@ -16,3 +16,6 @@
 - With a photo, the shade laid over it uses the background colour, with a slider for its strength.
 - Removed 'Place it myself'. Scattered is now much more varied: bigger size differences, steep and sideways turns, and goals spread over the whole screen.
 - Code words: the field now sits under each goal with a line explaining it, and the page no longer zooms or scrolls sideways on phones.
+- Font picker with seven bundled fonts, or the style's own.
+- Photo crop: zoom in and choose which part of the photo shows.
+- Icons on the theme switch, add, remove, reset, photo, shuffle and download.

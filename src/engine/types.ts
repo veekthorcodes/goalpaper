@@ -20,10 +20,16 @@ export interface WallpaperSpec {
   backgroundColor?: string
   /** Text colour chosen by the user. Unset means the style's own colours. */
   textColor?: string
+  /** Font chosen by the user (an id from fonts.ts). Unset means the style's own font. */
+  fontId?: string
   /** Changing the seed reshuffles the scattered layout. */
   seed: number
-  /** Background photo settings. dim is how strong the shade over the photo is, 0 to 1. The photo itself never leaves the device. */
-  photo?: { dim: number }
+  /**
+   * Background photo settings. The photo itself never leaves the device.
+   * dim: how strong the shade over the photo is, 0 to 1.
+   * zoom: 1 fills the screen, larger zooms in. x and y pick which part shows, 0 to 1 (0.5 is the middle).
+   */
+  photo?: { dim: number; zoom?: number; x?: number; y?: number }
 }
 
 export interface Placement {
