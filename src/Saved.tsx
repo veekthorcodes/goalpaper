@@ -18,7 +18,7 @@ export function Saved({ first, phone, choices, onClose }: { first: boolean; phon
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-3 pt-6 md:pt-16" role="dialog" aria-modal="true" aria-label="Wallpaper saved">
       {/* Confetti falls from the top of the whole screen, over everything. */}
       <div aria-hidden className="pointer-events-none fixed inset-0 z-10 overflow-hidden">
-        {Array.from({ length: first ? 70 : 36 }, (_, i) => (
+        {first && Array.from({ length: 70 }, (_, i) => (
           <span key={i} className="confetti" style={{ left: `${(i * 37 + (i % 5) * 3) % 100}%`, background: PIECES[i % PIECES.length], width: 6 + (i % 4) * 2, height: 10 + (i % 3) * 4, animationDelay: `${(i % 12) * 0.09}s`, animationDuration: `${2.2 + (i % 5) * 0.35}s` }} />
         ))}
       </div>

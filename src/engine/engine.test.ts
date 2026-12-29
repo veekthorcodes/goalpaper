@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { photoRect } from './render'
 import { STYLES } from './styles'
-import { ARRANGED, fits, boxOf, listLayout, overlaps, scatterLayout, type Area, type Measure } from './layout'
+import { ARRANGED, bottomLayout, fits, boxOf, listLayout, posterLayout, overlaps, scatterLayout, type Area, type Measure } from './layout'
 import { displayText, initials } from './text'
 
 // A stand-in for the browser's text measuring: every character is 0.55 of the font size wide.
@@ -110,4 +110,32 @@ describe('arranged layouts', () => {
       }
     })
   }
+})
+
+describe('poster layouts', () => {
+  const short = ['Move to Germany', 'Speak German', 'Save', 'Ship Hemlique', 'Make music every single day']
+  for (const [name, layout] of [['poster', posterLayout], ['bottom', bottomLayout]] as const) {
+    it(`${name}: every goal stays on screen, top to bottom in order, for 1 to 5 goals`, () => {
+      for (const area of [phone, desktop]) {
+        for (const tight of [true, false]) {
+          for (let n = 1; n <= 5; n++) {
+            const placed = layout(short.slice(0, n), area, measure, tight)
+            expect(placed).toHaveLength(n)
+            placed.forEach((p, i) => {
+              const b = boxOf(p, measure)
+              expect(b.left).toBeGreaterThanOrEqual(area.x - 1)
+              expect(b.right).toBeLessThanOrEqual(area.x + area.width + 1)
+              expect(p.y - p.size / 2).toBeGreaterThanOrEqual(area.y - 1)
+              expect(p.y + p.size / 2).toBeLessThanOrEqual(area.y + area.height + 1)
+              if (i > 0) expect(p.y).toBeGreaterThan(placed[i - 1]!.y)
+            })
+          }
+        }
+      }
+    })
+  }
+  it('poster makes a short goal bigger than a long one', () => {
+    const [long, tiny] = posterLayout(['Make music every single day', 'Save'], phone, measure, true)
+    expect(tiny!.size).toBeGreaterThan(long!.size)
+  })
 })

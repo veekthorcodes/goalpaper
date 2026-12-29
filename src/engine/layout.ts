@@ -42,8 +42,8 @@ function fit(text: string, size: number, maxWidth: number, measure: Measure): nu
 /** Goals one under another, centred in the safe area. */
 export function listLayout(texts: string[], area: Area, measure: Measure, align: 'left' | 'center'): Placement[] {
   if (texts.length === 0) return []
-  const base = Math.min(area.width * 0.085, (area.height / texts.length) * 0.42)
-  const step = Math.min(area.height / texts.length, base * 2.5)
+  const base = Math.min(area.width * 0.11, (area.height / texts.length) * 0.42)
+  const step = Math.min(area.height / texts.length, base * 2)
   const top = area.y + (area.height - step * texts.length) / 2 + step / 2
   return texts.map((text, i) => ({
     text,
@@ -131,16 +131,6 @@ export function scatterLayout(texts: string[], area: Area, measure: Measure, see
 
 const unitOf = (area: Area) => Math.min(area.width, area.height * 0.75)
 const at = (text: string, i: number, x: number, y: number, size: number, rotation = 0): Placement => ({ text, x, y, size, rotation, colorIndex: i, align: 'center' })
-/** Text sizes for a row of goals that all share one size: the largest that fits the longest goal. */
-const sharedSize = (texts: string[], size: number, maxWidth: number, measure: Measure) => Math.min(...texts.map((t) => fit(t, size, maxWidth, measure)))
-
-/** Goals spaced evenly from the top of the area to the bottom. */
-export function spreadLayout(texts: string[], area: Area, measure: Measure): Placement[] {
-  const n = texts.length
-  const step = area.height / n
-  const size = Math.min(unitOf(area) * 0.09, step * 0.5)
-  return texts.map((t, i) => at(t, i, area.x + area.width / 2, area.y + step * (i + 0.5), fit(t, size, area.width * 0.9, measure)))
-}
 
 /** Goals one under another, pushed to the left and right edges in turn. */
 export function zigzagLayout(texts: string[], area: Area, measure: Measure): Placement[] {
@@ -151,19 +141,6 @@ export function zigzagLayout(texts: string[], area: Area, measure: Measure): Pla
     const size = fit(t, Math.min(unitOf(area) * 0.08, step * 0.5), area.width * 0.7, measure)
     const half = measure(t, size) / 2
     const x = i % 2 === 0 ? area.x + area.width * 0.03 + half : area.x + area.width * 0.97 - half
-    return at(t, i, x, top + step * (i + 0.5), size)
-  })
-}
-
-/** Goals stepping down from the top left to the bottom right, like stairs. */
-export function stairsLayout(texts: string[], area: Area, measure: Measure): Placement[] {
-  const n = texts.length
-  const step = Math.min(area.height / n, unitOf(area) * 0.24)
-  const top = area.y + (area.height - step * n) / 2
-  const size = sharedSize(texts, Math.min(unitOf(area) * 0.065, step * 0.5), area.width * 0.6, measure)
-  return texts.map((t, i) => {
-    const w = measure(t, size)
-    const x = area.x + w / 2 + (area.width - w) * (n === 1 ? 0.5 : i / (n - 1))
     return at(t, i, x, top + step * (i + 0.5), size)
   })
 }
@@ -250,10 +227,42 @@ export function fits(placed: Placement[], area: Area, measure: Measure): boolean
 }
 
 /** Every arranged layout by id. If one cannot fit the goals cleanly, the plain list is used instead. */
-export const ARRANGED = { spread: spreadLayout, zigzag: zigzagLayout, stairs: stairsLayout, columns: columnsLayout, border: borderLayout, ring: ringLayout, corners: cornersLayout, hero: heroLayout }
+export const ARRANGED = { zigzag: zigzagLayout, columns: columnsLayout, border: borderLayout, ring: ringLayout, corners: cornersLayout, hero: heroLayout }
 
 export function arrangedLayout(id: keyof typeof ARRANGED, texts: string[], area: Area, measure: Measure): Placement[] {
   if (texts.length === 0) return []
   const placed = ARRANGED[id](texts, area, measure)
   return fits(placed, area, measure) ? placed : listLayout(texts, area, measure, 'center')
+}
+
+/*
+ * Poster layouts: big type that fills the width, stacked tight, the way a printed poster is set.
+ * Lines sit closer than the other layouts allow, so they are checked for staying on screen only.
+ */
+
+/** Every goal scaled to fill the full width, stacked into one block in the middle. Short goals come out huge. */
+export function posterLayout(texts: string[], area: Area, measure: Measure, tight: boolean): Placement[] {
+  if (texts.length === 0) return []
+  const lead = tight ? 1.0 : 1.14
+  const cap = area.height * 0.3
+  let sizes = texts.map((t) => Math.min(cap, (area.width / Math.max(1, measure(t, 100))) * 100))
+  const total = () => sizes.reduce((sum, v) => sum + v * lead, 0)
+  if (total() > area.height) sizes = sizes.map((v) => (v * area.height) / total())
+  let y = area.y + (area.height - total()) / 2
+  return texts.map((t, i) => {
+    const size = sizes[i]!
+    const p: Placement = { text: t, x: area.x, y: y + (size * lead) / 2, size, rotation: 0, colorIndex: i, align: 'left' }
+    y += size * lead
+    return p
+  })
+}
+
+/** A large left-aligned stack sitting at the bottom of the screen, leaving the top clear. */
+export function bottomLayout(texts: string[], area: Area, measure: Measure, tight: boolean): Placement[] {
+  if (texts.length === 0) return []
+  const lead = tight ? 1.08 : 1.2
+  const longest = Math.max(...texts.map((t) => measure(t, 100)))
+  const size = Math.min(unitOf(area) * 0.15, (area.width / longest) * 100, area.height / (texts.length * lead))
+  const top = area.y + area.height - texts.length * size * lead
+  return texts.map((t, i) => ({ text: t, x: area.x, y: top + size * lead * (i + 0.5), size, rotation: 0, colorIndex: i, align: 'left' as const }))
 }
