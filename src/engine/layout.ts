@@ -95,7 +95,7 @@ export function scatterLayout(texts: string[], area: Area, measure: Measure, see
 /** Goals at positions the user chose by hand. Missing positions fall back to a list. */
 export function freeLayout(texts: string[], area: Area, measure: Measure, positions: { x: number; y: number }[] | undefined): Placement[] {
   const fallback = listLayout(texts, area, measure, 'center')
-  return texts.map((_text, i) => {
+  return texts.map((text, i) => {
     const pos = positions?.[i]
     if (!pos) return fallback[i]!
     const base = fallback[i]!
